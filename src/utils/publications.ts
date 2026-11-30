@@ -29,13 +29,13 @@ export const pubStatusLabels: Record<string, string> = {
 };
 
 export const pubTypeColors: Record<string, string> = {
-  journal: 'bg-blue-50 text-blue-800 border-blue-200',
-  conference: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-  workshop: 'bg-violet-50 text-violet-800 border-violet-200',
-  preprint: 'bg-amber-50 text-amber-800 border-amber-200',
-  'book-chapter': 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  poster: 'bg-pink-50 text-pink-800 border-pink-200',
-  demo: 'bg-teal-50 text-teal-800 border-teal-200',
-  thesis: 'bg-gray-50 text-gray-800 border-gray-200',
-  'technical-report': 'bg-yellow-50 text-yellow-800 border-yellow-200',
+  journal: 'bg-tone-journal-bg text-tone-journal-fg border-tone-journal-line',
+  conference: 'bg-tone-conference-bg text-tone-conference-fg border-tone-conference-line',
+  workshop: 'bg-tone-workshop-bg text-tone-workshop-fg border-tone-workshop-line',
+  preprint: 'bg-tone-preprint-bg text-tone-preprint-fg border-tone-preprint-line',
+  'book-chapter': 'bg-tone-chapter-bg text-tone-chapter-fg border-tone-chapter-line',
+  poster: 'bg-tone-poster-bg text-tone-poster-fg border-tone-poster-line',
+  demo: 'bg-tone-demo-bg text-tone-demo-fg border-tone-demo-line',
+  thesis: 'bg-tone-thesis-bg text-tone-thesis-fg border-tone-thesis-line',
+  'technical-report': 'bg-tone-report-bg text-tone-report-fg border-tone-report-line',
 };

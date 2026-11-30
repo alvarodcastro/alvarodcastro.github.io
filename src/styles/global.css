@@ -74,7 +74,7 @@
     --tone-demo-bg: rgb(240 253 250);
     --tone-demo-fg: rgb(17 94 89);
     --tone-demo-line: rgb(153 246 228);
-    --tone-thesis-bg: rgb(249 250 251);
+    --tone-thesis-bg: transparent;
     --tone-thesis-fg: rgb(31 41 55);
     --tone-thesis-line: rgb(229 231 235);
     --tone-report-bg: rgb(254 252 232);
@@ -160,7 +160,7 @@
     --tone-demo-fg: rgb(124 227 209);
     --tone-demo-line: rgb(100 216 196 / 0.5);
     --tone-thesis-bg: rgb(18 26 41);
-    --tone-thesis-fg: rgb(232 237 246);
+    --tone-thesis-fg: rgb(182 191 206);
     --tone-thesis-line: rgb(42 52 69);
     --tone-report-bg: rgb(244 122 89 / 0.12);
     --tone-report-fg: rgb(244 122 89);

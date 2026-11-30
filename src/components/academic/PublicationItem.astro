@@ -19,6 +19,7 @@ const ownerName = profile.name;
   <div class="flex items-start gap-3 flex-wrap mb-2">
     <Badge
       label={pubTypeLabels[type] ?? type}
+      variant={pubTypeColors[type] ? 'plain' : 'default'}
       class={pubTypeColors[type] ?? ''}
     />
     {status && status !== 'published' && (
