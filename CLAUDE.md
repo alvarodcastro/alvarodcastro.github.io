@@ -56,7 +56,6 @@ The `talks` and `teaching` collections are defined in the schema but have no fol
 
 1. `profile.cv` points to `/cv.pdf`, which is missing from `public/`, so the CV download button is broken.
 2. `/research`, `/talks` and `/teaching` are built and in the sitemap but empty.
-3. No default `ogImage` is set, so social shares have no preview image.
-4. `README.md` is outdated: it says Inter/Charter fonts and lists talks/teaching folders that don't exist.
-5. The SaT-CPS paper has no abstract, PDF link or BibTeX yet.
-6. Candidate refactors: move dark mode to CSS-variable-based Tailwind tokens, and upgrade to Astro 5.
+3. `README.md` is outdated: it says Inter/Charter fonts and lists talks/teaching folders that don't exist.
+4. The SaT-CPS paper has no abstract, PDF link or BibTeX yet.
+5. Candidate refactors: move dark mode to CSS-variable-based Tailwind tokens, and upgrade to Astro 5.
