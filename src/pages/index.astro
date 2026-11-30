@@ -9,7 +9,7 @@ import UpdateEntry from '@/components/updates/UpdateEntry.astro';
 import { sortUpdates } from '@/utils/updates';
 import { getCollection } from 'astro:content';
 import { pubTypeLabels } from '@/utils/publications';
-import { existsSync } from 'node:fs';
+import { Picture } from 'astro:assets';
 
 const allPubs = await getCollection('publications');
 const featuredPubs = allPubs
@@ -22,7 +22,6 @@ const latestUpdates = sortUpdates(academicUpdates).slice(0, 5);
 const githubUrl =
   socialLinks.find((link) => link.label === 'GitHub')?.href ?? 'https://github.com/alvarodcastro';
 
-const hasProfilePhoto = existsSync(new URL(`../../public${profile.photo.src}`, import.meta.url));
 
 const focusAreas = [
   {
@@ -84,26 +83,25 @@ const focusAreas = [
         </div>
 
         <div>
-          {
-            hasProfilePhoto && (
-              <figure
-                data-reveal="fade"
-                style="--reveal-delay: 130ms"
-                class="portrait-card mb-6 overflow-hidden rounded-[1.5rem] border border-[#c8c6bf] bg-[#e6e3dc]"
-              >
-                <img
-                  src={profile.photo.src}
-                  alt={profile.photo.alt}
-                  width="720"
-                  height="900"
-                  loading="eager"
-                  fetchpriority="high"
-                  class="aspect-[4/5] w-full object-cover grayscale-[12%]"
-                  style={`object-position: ${profile.photo.position ?? 'center'};`}
-                />
-              </figure>
-            )
-          }
+          <figure
+            data-reveal="fade"
+            style="--reveal-delay: 130ms"
+            class="portrait-card mb-6 overflow-hidden rounded-[1.5rem] border border-[#c8c6bf] bg-[#e6e3dc]"
+          >
+            <Picture
+              src={profile.photo.image}
+              alt={profile.photo.alt}
+              formats={['avif', 'webp']}
+              fallbackFormat="jpg"
+              widths={[400, 640, 800, 1080, 1400]}
+              sizes="(min-width: 1024px) 22rem, (min-width: 640px) calc(100vw - 4rem), calc(100vw - 2.5rem)"
+              quality={80}
+              loading="eager"
+              fetchpriority="high"
+              class="aspect-[4/5] w-full object-cover grayscale-[12%]"
+              style={`object-position: ${profile.photo.position ?? 'center'};`}
+            />
+          </figure>
           <aside
             data-reveal
             style="--reveal-delay: 220ms"

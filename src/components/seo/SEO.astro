@@ -2,6 +2,7 @@
 import { buildTitle, defaultSEO } from '@/utils/seo';
 import { profile } from '@/data/profile';
 import { socialLinks } from '@/data/social';
+import { getImage } from 'astro:assets';
 
 interface Props {
   title?: string;
@@ -23,6 +24,7 @@ const pageTitle = buildTitle(title);
 const canonicalURL = canonical ?? new URL(Astro.url.pathname, Astro.site).href;
 const siteURL = new URL('/', Astro.site).href;
 const isHomePage = Astro.url.pathname === '/';
+const personImage = await getImage({ src: profile.photo.image, width: 800, format: 'jpg' });
 const homeStructuredData = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -38,7 +40,7 @@ const homeStructuredData = {
       '@id': `${siteURL}#person`,
       name: profile.name,
       url: siteURL,
-      image: new URL(profile.photo.src, Astro.site).href,
+      image: new URL(personImage.src, Astro.site).href,
       jobTitle: 'MSCA Fellow and PhD Student in Cybersecurity',
       affiliation: {
         '@type': 'Organization',
