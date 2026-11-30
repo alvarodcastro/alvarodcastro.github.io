@@ -242,19 +242,19 @@
 
 @layer components {
   .nav-link {
-    @apply text-sm font-semibold text-[#5f6470] transition-colors duration-200 hover:text-[#172033];
+    @apply text-sm font-semibold text-body-3 transition-colors duration-200 hover:text-ink;
   }
 
   .nav-link.active {
-    @apply text-[#1E3A8A];
+    @apply text-accent;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#1E3A8A] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#14265b] hover:shadow-[0_10px_24px_rgba(30,58,138,0.2)] active:translate-y-0 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent-solid px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-accent-solid-hover hover:shadow-[0_10px_24px_rgba(30,58,138,0.2)] active:translate-y-0 active:scale-[0.98];
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#c8c6bf] bg-transparent px-5 py-2.5 text-sm font-semibold text-[#172033] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#172033] hover:bg-[#faf9f5] hover:shadow-[0_10px_24px_rgba(23,32,51,0.08)] active:translate-y-0 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line-2 bg-transparent px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-300 hover:-translate-y-0.5 hover:border-line-active hover:bg-surface hover:shadow-[0_10px_24px_rgba(23,32,51,0.08)] active:translate-y-0 active:scale-[0.98];
   }
 
   .btn-primary > [aria-hidden],
@@ -268,11 +268,11 @@
   }
 
   .eyebrow {
-    @apply text-[0.7rem] font-bold uppercase tracking-[0.19em] text-[#1E3A8A];
+    @apply text-[0.7rem] font-bold uppercase tracking-[0.19em] text-accent;
   }
 
   .text-link {
-    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E3A8A] transition-colors duration-300 hover:text-[#DF5B38];
+    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-accent transition-colors duration-300 hover:text-signal;
     background-image: linear-gradient(currentColor, currentColor);
     background-position: 0 100%;
     background-repeat: no-repeat;
@@ -293,15 +293,15 @@
   }
 
   .section-rule {
-    @apply border-t border-[#d8d6cf];
+    @apply border-t border-line;
   }
 
   .tag {
-    @apply inline-flex rounded-full border border-[#d8d6cf] px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#666a73];
+    @apply inline-flex rounded-full border border-line px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-body-4;
   }
 
   .bibtex-block {
-    @apply overflow-x-auto whitespace-pre rounded-lg bg-[#eae8e1] p-4 font-mono text-xs text-gray-700;
+    @apply overflow-x-auto whitespace-pre rounded-lg bg-code p-4 font-mono text-xs text-code-text;
   }
 
   .motion-ready [data-reveal] {
@@ -417,48 +417,6 @@
 }
 
 /* Dark palette overrides for the existing utility-based design system. */
-html.dark body.bg-paper {
-  background-color: var(--color-bg);
-}
-
-html.dark .nav-link {
-  color: var(--color-text-secondary);
-}
-
-html.dark .nav-link.active,
-html.dark .eyebrow,
-html.dark .text-link {
-  color: var(--color-accent);
-}
-
-html.dark .text-link:hover {
-  color: var(--color-signal);
-}
-
-html.dark .btn-primary {
-  background-color: #3659b6;
-}
-
-html.dark .btn-secondary {
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-
-html.dark .section-rule {
-  border-color: var(--color-border);
-}
-
-html.dark .tag {
-  border-color: var(--color-border);
-  color: var(--color-text-secondary);
-}
-
-html.dark .bibtex-block {
-  background-color: var(--color-code-bg);
-  color: var(--color-text-secondary);
-}
-
-html.dark body.text-ink,
 html.dark [class~="text-[#172033]"],
 html.dark [class~="text-[#111827]"],
 html.dark [class~="text-gray-800"] {
@@ -630,18 +588,13 @@ html.dark [class~="hover:bg-[#faf9f5]"]:hover {
   background-color: var(--color-surface);
 }
 
+
 html.dark .btn-primary:hover {
-  background-color: #476bd0;
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
 }
 
-html.dark .btn-secondary:hover,
 html.dark .theme-toggle:hover {
   background-color: var(--color-surface);
-}
-
-html.dark .btn-secondary:hover {
-  border-color: var(--color-accent);
 }
 
 html.dark .interactive-row:hover :is(h2, h3),
