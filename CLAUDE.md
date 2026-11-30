@@ -56,12 +56,7 @@ The `talks` and `teaching` collections are defined in the schema but have no fol
 
 1. `profile.cv` points to `/cv.pdf`, which is missing from `public/`, so the CV download button is broken.
 2. `/research`, `/talks` and `/teaching` are built and in the sitemap but empty.
-3. Data inconsistencies:
-   - The MSCA/PhD start is "Oct 2026" in `experience.ts` but `2026-11-01` in `updates.ts`.
-   - The SaT-CPS paper has venue "Crossref" and still has its ORCID TODOs.
-   - The thesis has `year: 2025` but was defended in Mar 2026.
-   - The ANPR publication has the typo "comprenhensive".
-   - The Vilnius education description duplicates the UCAM one.
-4. No default `ogImage` is set, so social shares have no preview image.
-5. `README.md` is outdated: it says Inter/Charter fonts and lists talks/teaching folders that don't exist.
+3. No default `ogImage` is set, so social shares have no preview image.
+4. `README.md` is outdated: it says Inter/Charter fonts and lists talks/teaching folders that don't exist.
+5. The SaT-CPS paper has no abstract, PDF link or BibTeX yet.
 6. Candidate refactors: move dark mode to CSS-variable-based Tailwind tokens, and upgrade to Astro 5.

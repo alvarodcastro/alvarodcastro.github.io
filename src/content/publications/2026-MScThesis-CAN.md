@@ -3,7 +3,7 @@ title: "Development of Security Auditing Solutions for Automotive In-Vehicle Net
 authors:
   - "Alvaro de Castro"
 venue: "MSc Thesis"
-year: 2025
+year: 2026
 type: "thesis"
 status: "published"
 # doi: "https://doi.org/10.5281/zenodo.18302845"
