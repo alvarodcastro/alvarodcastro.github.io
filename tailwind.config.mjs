@@ -1,17 +1,61 @@
+/**
+ * Themed colour backed by an RGB-channel variable in src/styles/global.css.
+ * Light and dark values are switched there, so opacity modifiers still work.
+ */
+const v = (name) => `rgb(var(--rgb-${name}) / <alpha-value>)`;
+
+/** Publication-type and badge tones: -bg, -fg and -line for each tone. */
+const tones = Object.fromEntries(
+  ['journal', 'conference', 'workshop', 'preprint', 'chapter', 'poster', 'demo', 'thesis', 'report', 'success', 'warning'].flatMap(
+    (tone) => ['bg', 'fg', 'line'].map((part) => [`${tone}-${part}`, `var(--tone-${tone}-${part})`]),
+  ),
+);
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}'],
   theme: {
     extend: {
       colors: {
+        // Text
+        ink: { DEFAULT: v('ink'), deep: v('ink-deep'), soft: v('ink-soft') },
+        body: { 1: v('body-1'), 2: v('body-2'), 3: v('body-3'), 4: v('body-4'), 5: v('body-5') },
+        muted: { DEFAULT: v('muted'), 2: v('muted-2'), 3: v('muted-3'), 4: v('muted-4'), 5: v('muted-5') },
+        'code-text': v('code-text'),
         accent: {
-          DEFAULT: '#1E3A8A',
-          hover: '#14265B',
+          DEFAULT: v('accent'),
+          hover: v('accent-hover'),
+          solid: v('accent-solid'),
+          'solid-hover': v('accent-solid-hover'),
+          line: 'var(--veil-accent-line)',
         },
-        signal: '#DF5B38',
-        paper: '#F3F1EB',
-        ink: '#172033',
-        border: '#D8D6CF',
+        signal: { DEFAULT: v('signal'), soft: v('signal-soft') },
+
+        // Backgrounds
+        paper: v('paper'),
+        raised: v('raised'),
+        surface: { DEFAULT: v('surface'), veil: 'var(--veil-surface)' },
+        chip: v('chip'),
+        placeholder: v('placeholder'),
+        code: v('code'),
+        inverse: v('inverse'),
+
+        // Borders
+        line: {
+          DEFAULT: v('line'),
+          2: v('line-2'),
+          3: v('line-3'),
+          active: v('line-active'),
+          veil: 'var(--veil-line)',
+          hover: 'var(--veil-line-hover)',
+          emphasis: 'var(--veil-line-emphasis)',
+        },
+
+        tone: tones,
+
+        // Static brand colours: identical in both themes
+        terracotta: { DEFAULT: '#DF5B38', soft: '#F18A6E' },
+        navy: { DEFAULT: '#1E3A8A', soft: '#9CA9CE' },
       },
       fontFamily: {
         sans: ['Manrope', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
