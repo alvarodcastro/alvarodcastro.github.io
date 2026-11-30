@@ -18,7 +18,7 @@ const moreIsActive = moreNavItems.some((item) => isActive(item.href));
     aria-expanded="false"
     aria-controls="mobile-menu"
     aria-label="Open navigation menu"
-    class="grid h-10 w-10 place-items-center rounded-full border border-[#c8c6bf] text-[#172033] transition-all duration-300 hover:scale-105 hover:border-[#DF5B38] hover:text-[#DF5B38] active:scale-95"
+    class="grid h-10 w-10 place-items-center rounded-full border border-line-2 text-ink transition-all duration-300 hover:scale-105 hover:border-signal hover:text-signal active:scale-95"
   >
     <svg
       id="icon-open"
@@ -53,34 +53,34 @@ const moreIsActive = moreNavItems.some((item) => isActive(item.href));
     id="mobile-menu"
     aria-label="Mobile navigation"
     aria-hidden="true"
-    class="pointer-events-none invisible absolute left-0 right-0 top-full z-50 -translate-y-2 border-b border-[#d8d6cf] bg-[#f3f1eb] opacity-0 shadow-[0_18px_40px_rgba(23,32,51,0.08)] transition-[opacity,transform,visibility] duration-300 ease-out"
+    class="pointer-events-none invisible absolute left-0 right-0 top-full z-50 -translate-y-2 border-b border-line bg-paper opacity-0 shadow-[0_18px_40px_rgba(23,32,51,0.08)] transition-[opacity,transform,visibility] duration-300 ease-out"
   >
     <div class="mx-auto flex max-w-6xl flex-col px-5 py-5 sm:px-8">
       {
         navItems.map((item, index) => (
           <a
             href={item.href}
-            class="flex items-center justify-between border-b border-[#d8d6cf] py-3.5 text-sm font-bold text-[#172033] transition-all duration-300 last:border-0 hover:pl-1 hover:text-[#DF5B38]"
+            class="flex items-center justify-between border-b border-line py-3.5 text-sm font-bold text-ink transition-all duration-300 last:border-0 hover:pl-1 hover:text-signal"
           >
             <span>{item.label}</span>
-            <span class="text-[0.65rem] font-semibold text-[#92948e]">0{index + 1}</span>
+            <span class="text-[0.65rem] font-semibold text-muted-3">0{index + 1}</span>
           </a>
         ))
       }
-      <div class="border-b border-[#d8d6cf]">
+      <div class="border-b border-line">
         <button
           type="button"
           data-mobile-more-toggle
           aria-expanded="false"
           aria-controls="mobile-more-navigation"
           class:list={[
-            'flex w-full items-center justify-between py-3.5 text-sm font-bold transition-colors duration-300 hover:text-[#DF5B38]',
-            moreIsActive ? 'text-[#1E3A8A]' : 'text-[#172033]',
+            'flex w-full items-center justify-between py-3.5 text-sm font-bold transition-colors duration-300 hover:text-signal',
+            moreIsActive ? 'text-accent' : 'text-ink',
           ]}
         >
           <span>More</span>
           <span class="flex items-center gap-2">
-            <span class="text-[0.65rem] font-semibold text-[#92948e]">0{navItems.length + 1}</span>
+            <span class="text-[0.65rem] font-semibold text-muted-3">0{navItems.length + 1}</span>
             <svg
               data-mobile-more-chevron
               aria-hidden="true"
@@ -102,15 +102,15 @@ const moreIsActive = moreNavItems.some((item) => isActive(item.href));
           data-mobile-more-panel
           hidden
           aria-hidden="true"
-          class="border-t border-[#d8d6cf] pb-2 pl-4"
+          class="border-t border-line pb-2 pl-4"
         >
           {
             moreNavItems.map((item) => (
               <a
                 href={item.href}
                 class:list={[
-                  'flex min-h-11 items-center border-b border-[#d8d6cf] py-2.5 text-sm font-semibold transition-colors duration-200 last:border-0 hover:text-[#DF5B38]',
-                  isActive(item.href) ? 'text-[#1E3A8A]' : 'text-[#555b67]',
+                  'flex min-h-11 items-center border-b border-line py-2.5 text-sm font-semibold transition-colors duration-200 last:border-0 hover:text-signal',
+                  isActive(item.href) ? 'text-accent' : 'text-body-2',
                 ]}
                 aria-current={isActive(item.href) ? 'page' : undefined}
               >

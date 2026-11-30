@@ -5,14 +5,14 @@ import { socialLinks } from '@/data/social';
 const year = new Date().getFullYear();
 ---
 
-<footer class="mt-20 border-t border-[#d8d6cf] sm:mt-28">
+<footer class="mt-20 border-t border-line sm:mt-28">
   <div class="mx-auto max-w-6xl px-5 py-9 sm:px-8">
     <div class="flex flex-col justify-between gap-7 sm:flex-row sm:items-end">
       <div>
-        <a href="/" class="font-serif text-xl font-semibold text-[#172033] transition-colors duration-300 hover:text-[#DF5B38]">
+        <a href="/" class="font-serif text-xl font-semibold text-ink transition-colors duration-300 hover:text-signal">
           {profile.name}
         </a>
-        <p class="mt-1 max-w-md text-sm leading-relaxed text-[#73766f]">
+        <p class="mt-1 max-w-md text-sm leading-relaxed text-muted">
           Cybersecurity research for connected, autonomous, and cyber-physical systems.
         </p>
       </div>
@@ -22,14 +22,14 @@ const year = new Date().getFullYear();
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            class="text-xs font-bold text-[#666a73] transition-all duration-300 hover:-translate-y-0.5 hover:text-[#DF5B38]"
+            class="text-xs font-bold text-body-4 transition-all duration-300 hover:-translate-y-0.5 hover:text-signal"
           >
             {link.label}
           </a>
         ))}
       </nav>
     </div>
-    <div class="mt-8 flex flex-col justify-between gap-2 border-t border-[#d8d6cf] pt-5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[#92948e] sm:flex-row">
+    <div class="mt-8 flex flex-col justify-between gap-2 border-t border-line pt-5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-3 sm:flex-row">
       <span>© {year} {profile.name}</span>
       <span>Padova, Italy · Built with Astro</span>
     </div>
