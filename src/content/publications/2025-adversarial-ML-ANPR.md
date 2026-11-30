@@ -13,4 +13,4 @@ tags:
 featured: false
 ---
 
-This independent technical report presents a comprenhensive study of adversarial machine learning attacks targeting Automatic Number Plate Recognition (ANPR) systems.
+This independent technical report presents a comprehensive study of adversarial machine learning attacks targeting Automatic Number Plate Recognition (ANPR) systems.

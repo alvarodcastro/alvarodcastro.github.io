@@ -81,7 +81,7 @@ export const education: EducationItem[] = [
     location: 'Kaunas, Lithuania',
     period: '2022 – 2023',
     description:
-      'Exchange studies as part of the Erasmus+ program. Specialized training in digital forensics techniques, tools, and methodologies for investigating cyber incidents.',
+      'Exchange studies as part of the Erasmus+ programme.',
   },
 ];
 
@@ -90,14 +90,14 @@ export const experience: ExperienceItem[] = [
     role: 'Marie Skłodowska-Curie Fellow',
     organisation: 'MSCA DN SecReSy4You',
     location: 'Padova, Italy',
-    period: 'Oct 2026 – current',
+    period: 'Nov 2026 – current',
     description: '',
   },
   {
     role: 'PhD Cybersecurity Researcher',
     organisation: 'SPRITZ - Security and Privacy Research Group',
     location: 'Padova, Italy',
-    period: 'Oct 2026 – current',
+    period: 'Nov 2026 – current',
     description: '',
   },
   {
@@ -123,7 +123,7 @@ export const fellowshipsAndGrants: FellowshipGrantItem[] = [
     programme: 'SecReSy4You Doctoral Network · Horizon Europe MSCA',
     institution: 'Università degli Studi di Padova',
     location: 'Padova, Italy',
-    period: 'Oct 2026 – present',
+    period: 'Nov 2026 – present',
     description:
       'Doctoral fellowship for research on context-based intrusion and anomaly detection in collaborative-perception systems.',
     href: 'https://secresy4you.eu/',

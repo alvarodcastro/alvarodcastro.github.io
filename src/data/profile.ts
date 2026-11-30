@@ -1,3 +1,5 @@
+import portrait from '@/assets/images/alvaro-de-castro.jpeg';
+
 export const profile = {
   name: 'Alvaro de Castro',
   shortName: 'A. de Castro',
@@ -7,7 +9,7 @@ export const profile = {
   location: 'Padova, Italy',
   email: 'decastro@math.unipd.it',
   photo: {
-    src: '/images/alvaro-de-castro.jpeg',
+    image: portrait,
     alt: 'Portrait of Alvaro de Castro',
     position: 'center 30%',
   },
