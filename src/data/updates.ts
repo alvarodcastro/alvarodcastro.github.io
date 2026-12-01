@@ -99,7 +99,7 @@ export const academicUpdates: AcademicUpdate[] = [
     links: [
       {
         label: 'INPAKTUDAY 2026',
-        href: 'https://www.tulankide.com/es/inpaktuday-2026-un-punto-de-encuentro-que-situara-la-voz-y-las-ideas-de-los-y-las-jovenes-en-el-centro',
+        href: 'https://www.tulankide.com/es/mondragon-ha-reunido-hoy-a-cerca-de-200-jovenes-y-profesionales-en-inpaktuday',
       },
     ],
   },
