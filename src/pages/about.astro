@@ -31,7 +31,7 @@ const bioParagraphs = profile.longBio
     <div class="max-w-2xl">
       {
         bioParagraphs.map((segments) => (
-          <p class="text-[#4B5563] leading-relaxed mb-5">
+          <p class="text-body-1 leading-relaxed mb-5">
             {segments.map((segment) =>
               bioLinks[segment as keyof typeof bioLinks] ? (
                 <a
@@ -39,7 +39,7 @@ const bioParagraphs = profile.longBio
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${segment} (opens in a new tab)`}
-                  class="font-semibold text-[#1E3A8A] underline decoration-[#9ca9ce] decoration-1 underline-offset-[3px] transition-colors duration-300 hover:text-[#DF5B38] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                  class="font-semibold text-accent underline decoration-navy-soft decoration-1 underline-offset-[3px] transition-colors duration-300 hover:text-signal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                 >
                   {segment}
                   <span class="ml-0.5 inline-block text-[0.7em] no-underline" aria-hidden="true">
@@ -59,7 +59,7 @@ const bioParagraphs = profile.longBio
   <!-- Prospective students -->
   <Section id="prospective-students" title="For Prospective Students">
     <div class="max-w-2xl">
-      <p class="text-[#4B5563] leading-relaxed">{profile.prospectiveStudents}</p>
+      <p class="text-body-1 leading-relaxed">{profile.prospectiveStudents}</p>
       <a href="/contact" class="text-link mt-4">
         Get in touch <span aria-hidden="true">→</span>
       </a>
