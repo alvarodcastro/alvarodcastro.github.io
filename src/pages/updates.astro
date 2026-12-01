@@ -65,10 +65,10 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
     <div class="grid gap-12 lg:grid-cols-[15rem_1fr] lg:gap-16">
       <aside class="space-y-10 lg:sticky lg:top-28 lg:self-start">
         <div>
-          <h2 class="font-serif text-2xl font-medium tracking-[-0.02em] text-[#172033]">
+          <h2 class="font-serif text-2xl font-medium tracking-[-0.02em] text-ink">
             Calendar
           </h2>
-          <p class="mt-2 text-xs leading-5 text-[#73766f]">
+          <p class="mt-2 text-xs leading-5 text-muted">
             Select a marked date to jump to its update.
           </p>
           <div class="mt-5">
@@ -77,7 +77,7 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
         </div>
 
         <div data-update-filters>
-          <h2 class="font-serif text-2xl font-medium tracking-[-0.02em] text-[#172033]">Filter</h2>
+          <h2 class="font-serif text-2xl font-medium tracking-[-0.02em] text-ink">Filter</h2>
           <div class="mt-4 flex flex-wrap gap-2 lg:flex-col lg:items-start">
             <button type="button" class="update-filter" data-filter="all" aria-pressed="true">
               All updates
@@ -119,7 +119,7 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
             >
               <h2
                 id={`updates-${yearGroup.year}`}
-                class="border-b border-[#c8c6bf] pb-4 font-serif text-4xl font-medium tracking-[-0.035em] text-[#172033] sm:text-5xl"
+                class="border-b border-line-2 pb-4 font-serif text-4xl font-medium tracking-[-0.035em] text-ink sm:text-5xl"
               >
                 {yearGroup.year}
               </h2>
@@ -132,11 +132,11 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
                 >
                   <h3
                     id={`updates-${monthGroup.key}`}
-                    class="text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[#73766f]"
+                    class="text-[0.72rem] font-bold uppercase tracking-[0.16em] text-muted"
                   >
                     {monthGroup.label}
                   </h3>
-                  <div class="mt-3 border-y border-[#c8c6bf]">
+                  <div class="mt-3 border-y border-line-2">
                     {monthGroup.updates.map((update, index) => {
                       const previousUpdate = monthGroup.updates[index - 1];
                       const isFirstOnDate = previousUpdate?.date !== update.date;

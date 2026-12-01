@@ -13,14 +13,14 @@ import { socialLinks } from '@/data/social';
   <div data-reveal class="py-10 grid sm:grid-cols-2 gap-12 max-w-2xl">
     <!-- Email -->
     <div>
-      <h2 class="text-sm font-semibold text-[#6B7280] uppercase tracking-wide mb-4">Email</h2>
+      <h2 class="text-sm font-semibold text-body-5 uppercase tracking-wide mb-4">Email</h2>
       <a
         href={`mailto:${profile.email}`}
-        class="text-[#1E3A8A] hover:underline font-medium text-sm"
+        class="text-accent hover:underline font-medium text-sm"
       >
         {profile.email}
       </a>
-      <p class="text-sm text-[#6B7280] mt-2 leading-relaxed">
+      <p class="text-sm text-body-5 mt-2 leading-relaxed">
         For research inquiries, collaboration proposals, or speaking invitations.
         I aim to respond within a few working days.
       </p>
@@ -28,7 +28,7 @@ import { socialLinks } from '@/data/social';
 
     <!-- Profiles -->
     <div>
-      <h2 class="text-sm font-semibold text-[#6B7280] uppercase tracking-wide mb-4">Academic Profiles</h2>
+      <h2 class="text-sm font-semibold text-body-5 uppercase tracking-wide mb-4">Academic Profiles</h2>
       <ul class="space-y-3">
         {socialLinks.map((link) => (
           <li>
@@ -36,7 +36,7 @@ import { socialLinks } from '@/data/social';
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              class="flex items-center gap-2 text-sm text-[#1E3A8A] hover:underline"
+              class="flex items-center gap-2 text-sm text-accent hover:underline"
             >
               <span class="font-medium">{link.label}</span>
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -50,8 +50,8 @@ import { socialLinks } from '@/data/social';
 
     <!-- Location -->
     <div>
-      <h2 class="text-sm font-semibold text-[#6B7280] uppercase tracking-wide mb-4">Location</h2>
-      <p class="text-sm text-[#4B5563]">
+      <h2 class="text-sm font-semibold text-body-5 uppercase tracking-wide mb-4">Location</h2>
+      <p class="text-sm text-body-1">
         {profile.department}<br />
         {profile.institution}<br />
         {profile.location}

@@ -17,9 +17,9 @@ const totalCount = allPubs.length;
   pageTitleMeta={`${totalCount} total`}
 >
   <!-- Filter note -->
-  <div data-reveal class="pt-6 pb-2 text-sm text-[#6B7280]">
+  <div data-reveal class="pt-6 pb-2 text-sm text-body-5">
     Items are sorted by year, newest first.
-    The author's name appears in <strong class="text-[#111827]">bold</strong>.
+    The author's name appears in <strong class="text-ink-deep">bold</strong>.
   </div>
 
   <!-- Publication list grouped by year -->
@@ -28,7 +28,7 @@ const totalCount = allPubs.length;
       <section data-reveal aria-labelledby={`year-${year}`} class="mb-12">
         <h2
           id={`year-${year}`}
-          class="text-sm font-semibold text-[#6B7280] uppercase tracking-widest mb-2 pb-2 border-b border-[#E5E7EB]"
+          class="text-sm font-semibold text-body-5 uppercase tracking-widest mb-2 pb-2 border-b border-line-3"
         >
           {year}
         </h2>
@@ -38,7 +38,7 @@ const totalCount = allPubs.length;
       </section>
     ))}
     {grouped.size === 0 && (
-      <p class="text-[#6B7280] py-12 text-center">No publications yet. Check back soon.</p>
+      <p class="text-body-5 py-12 text-center">No publications yet. Check back soon.</p>
     )}
   </div>
 </PageLayout>

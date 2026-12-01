@@ -18,9 +18,9 @@ const { title, description, date, updated, tags } = Astro.props;
   <Container>
     <article data-reveal class="py-16 max-w-3xl mx-auto">
       <header class="mb-12">
-        <h1 class="font-serif text-3xl font-semibold text-[#111827] mb-4">{title}</h1>
-        {description && <p class="text-lg text-[#4B5563] mb-4 leading-relaxed">{description}</p>}
-        <div class="flex flex-wrap items-center gap-4 text-sm text-[#6B7280]">
+        <h1 class="font-serif text-3xl font-semibold text-ink-deep mb-4">{title}</h1>
+        {description && <p class="text-lg text-body-1 mb-4 leading-relaxed">{description}</p>}
+        <div class="flex flex-wrap items-center gap-4 text-sm text-body-5">
           {date && (
             <time datetime={date.toISOString()}>
               Published {formatDate(date)}
@@ -33,7 +33,7 @@ const { title, description, date, updated, tags } = Astro.props;
         {tags && tags.length > 0 && (
           <div class="flex flex-wrap gap-2 mt-4">
             {tags.map((tag) => (
-              <span class="px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded border border-gray-200">
+              <span class="px-2 py-0.5 text-xs bg-chip text-muted-5 rounded border border-line-3">
                 {tag}
               </span>
             ))}

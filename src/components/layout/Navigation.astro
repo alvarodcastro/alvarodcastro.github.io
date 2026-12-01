@@ -18,8 +18,8 @@ const moreIsActive = moreNavItems.some((item) => isActive(item.href));
         href={item.href}
         class={`nav-item relative py-2 text-xs font-bold transition-colors duration-300 ${
           isActive(item.href)
-            ? 'text-[#1E3A8A] after:absolute after:-bottom-0.5 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-[#DF5B38]'
-            : 'text-[#666a73] hover:text-[#172033]'
+            ? 'text-accent after:absolute after:-bottom-0.5 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-terracotta'
+            : 'text-body-4 hover:text-ink'
         }`}
         aria-current={isActive(item.href) ? 'page' : undefined}
       >
@@ -37,8 +37,8 @@ const moreIsActive = moreNavItems.some((item) => isActive(item.href));
       class:list={[
         'nav-item relative inline-flex items-center gap-1.5 py-2 text-xs font-bold transition-colors duration-300',
         moreIsActive
-          ? 'text-[#1E3A8A] after:absolute after:-bottom-0.5 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-[#DF5B38]'
-          : 'text-[#666a73] hover:text-[#172033]',
+          ? 'text-accent after:absolute after:-bottom-0.5 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-terracotta'
+          : 'text-body-4 hover:text-ink',
       ]}
     >
       More
@@ -62,7 +62,7 @@ const moreIsActive = moreNavItems.some((item) => isActive(item.href));
       id="more-navigation-panel"
       data-more-panel
       hidden
-      class="absolute right-0 top-[calc(100%+0.55rem)] z-50 w-40 border border-[#d8d6cf] bg-[#f3f1eb] p-1.5 shadow-[0_14px_32px_rgba(23,32,51,0.1)]"
+      class="absolute right-0 top-[calc(100%+0.55rem)] z-50 w-40 border border-line bg-paper p-1.5 shadow-[0_14px_32px_rgba(23,32,51,0.1)]"
     >
       {
         moreNavItems.map((item) => (
@@ -70,8 +70,8 @@ const moreIsActive = moreNavItems.some((item) => isActive(item.href));
             href={item.href}
             data-more-link
             class:list={[
-              'block border-b border-[#d8d6cf] px-3 py-2.5 text-xs font-bold transition-colors duration-200 last:border-0 hover:text-[#DF5B38]',
-              isActive(item.href) ? 'text-[#1E3A8A]' : 'text-[#172033]',
+              'block border-b border-line px-3 py-2.5 text-xs font-bold transition-colors duration-200 last:border-0 hover:text-signal',
+              isActive(item.href) ? 'text-accent' : 'text-ink',
             ]}
             aria-current={isActive(item.href) ? 'page' : undefined}
           >

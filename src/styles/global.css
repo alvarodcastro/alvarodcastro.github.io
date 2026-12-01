@@ -3,30 +3,177 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * Colour tokens. Each --rgb-* holds space-separated RGB channels and backs the
+   * Tailwind colour of the same name (tailwind.config.mjs), so opacity modifiers
+   * such as bg-paper/90 keep working. --veil-* hold full colours for tokens whose
+   * alpha differs between themes. Dark values are set under html.dark below.
+   */
   :root {
-    --color-bg: #f3f1eb;
-    --color-surface: #faf9f5;
-    --color-text: #172033;
-    --color-text-muted: #73766f;
+    /* Text */
+    --rgb-ink: 23 32 51;
+    --rgb-ink-deep: 17 24 39;
+    --rgb-ink-soft: 31 41 55;
+    --rgb-body-1: 75 85 99;
+    --rgb-body-2: 85 91 103;
+    --rgb-body-3: 95 100 112;
+    --rgb-body-4: 102 106 115;
+    --rgb-body-5: 107 114 128;
+    --rgb-muted: 115 118 111;
+    --rgb-muted-2: 129 132 127;
+    --rgb-muted-3: 146 148 142;
+    --rgb-muted-4: 107 114 128;
+    --rgb-muted-5: 75 85 99;
+    --rgb-code-text: 55 65 81;
+    --rgb-prose-body: 17 24 39;
+    --rgb-accent: 30 58 138;
+    --rgb-accent-hover: 20 38 91;
+    --rgb-signal: 223 91 56;
+    --rgb-signal-soft: 241 138 110;
+
+    /* Backgrounds */
+    --rgb-paper: 243 241 235;
+    --rgb-raised: 255 255 255;
+    --rgb-surface: 250 249 245;
+    --rgb-chip: 243 244 246;
+    --rgb-placeholder: 230 227 220;
+    --rgb-code: 234 232 225;
+    --rgb-inverse: 23 32 51;
+    --rgb-accent-solid: 30 58 138;
+    --rgb-accent-solid-hover: 20 38 91;
+    --veil-surface: rgb(250 249 245 / 0.6);
+
+    /* Borders */
+    --rgb-line: 216 214 207;
+    --rgb-line-2: 200 198 191;
+    --rgb-line-3: 229 231 235;
+    --rgb-line-active: 23 32 51;
+    --veil-line: rgb(216 214 207 / 0.8);
+    --veil-line-hover: rgb(185 183 176);
+    --veil-line-emphasis: rgb(23 32 51);
+    --veil-accent-line: rgb(156 169 206);
+
+    /* Publication-type and badge tones */
+    --tone-journal-bg: rgb(239 246 255);
+    --tone-journal-fg: rgb(30 64 175);
+    --tone-journal-line: rgb(191 219 254);
+    --tone-conference-bg: rgb(238 242 255);
+    --tone-conference-fg: rgb(55 48 163);
+    --tone-conference-line: rgb(199 210 254);
+    --tone-workshop-bg: rgb(245 243 255);
+    --tone-workshop-fg: rgb(91 33 182);
+    --tone-workshop-line: rgb(221 214 254);
+    --tone-preprint-bg: rgb(255 251 235);
+    --tone-preprint-fg: rgb(146 64 14);
+    --tone-preprint-line: rgb(253 230 138);
+    --tone-chapter-bg: rgb(236 253 245);
+    --tone-chapter-fg: rgb(6 95 70);
+    --tone-chapter-line: rgb(167 243 208);
+    --tone-poster-bg: rgb(253 242 248);
+    --tone-poster-fg: rgb(157 23 77);
+    --tone-poster-line: rgb(251 207 232);
+    --tone-demo-bg: rgb(240 253 250);
+    --tone-demo-fg: rgb(17 94 89);
+    --tone-demo-line: rgb(153 246 228);
+    --tone-thesis-bg: transparent;
+    --tone-thesis-fg: rgb(31 41 55);
+    --tone-thesis-line: rgb(229 231 235);
+    --tone-report-bg: rgb(254 252 232);
+    --tone-report-fg: rgb(133 77 14);
+    --tone-report-line: rgb(254 240 138);
+    --tone-success-fg: rgb(6 95 70);
+    --tone-success-line: rgb(110 231 183);
+    --tone-warning-fg: rgb(146 64 14);
+    --tone-warning-line: rgb(252 211 77);
+
+    /* Named variables used by plain CSS and components */
+    --color-bg: rgb(var(--rgb-paper));
+    --color-surface: rgb(var(--rgb-surface));
+    --color-text: rgb(var(--rgb-ink));
+    --color-text-muted: rgb(var(--rgb-muted));
     --color-text-secondary: #4d5360;
-    --color-border: #d8d6cf;
-    --color-accent: #1e3a8a;
-    --color-accent-hover: #14265b;
-    --color-signal: #df5b38;
-    --color-code-bg: #eae8e1;
+    --color-border: rgb(var(--rgb-line));
+    --color-accent: rgb(var(--rgb-accent));
+    --color-accent-hover: rgb(var(--rgb-accent-hover));
+    --color-signal: rgb(var(--rgb-signal));
+    --color-code-bg: rgb(var(--rgb-code));
   }
 
   html.dark {
-    --color-bg: #0c111b;
-    --color-surface: #121a29;
-    --color-text: #e8edf6;
-    --color-text-muted: #929dac;
+    --rgb-ink: 232 237 246;
+    --rgb-ink-deep: 232 237 246;
+    --rgb-ink-soft: 232 237 246;
+    --rgb-body-1: 182 191 206;
+    --rgb-body-2: 182 191 206;
+    --rgb-body-3: 182 191 206;
+    --rgb-body-4: 182 191 206;
+    --rgb-body-5: 182 191 206;
+    --rgb-muted: 146 157 172;
+    --rgb-muted-2: 146 157 172;
+    --rgb-muted-3: 146 157 172;
+    --rgb-muted-4: 146 157 172;
+    --rgb-muted-5: 146 157 172;
+    --rgb-code-text: 182 191 206;
+    --rgb-prose-body: 182 191 206;
+    --rgb-accent: 145 170 255;
+    --rgb-accent-hover: 190 208 255;
+    --rgb-signal: 244 122 89;
+    --rgb-signal-soft: 255 154 128;
+
+    --rgb-paper: 12 17 27;
+    --rgb-raised: 12 17 27;
+    --rgb-surface: 18 26 41;
+    --rgb-chip: 18 26 41;
+    --rgb-placeholder: 32 42 57;
+    --rgb-code: 22 31 46;
+    --rgb-inverse: 22 39 68;
+    --rgb-accent-solid: 54 89 182;
+    --rgb-accent-solid-hover: 71 107 208;
+    --veil-surface: rgb(18 26 41 / 0.68);
+
+    --rgb-line: 42 52 69;
+    --rgb-line-2: 42 52 69;
+    --rgb-line-3: 42 52 69;
+    --rgb-line-active: 145 170 255;
+    --veil-line: rgb(42 52 69 / 0.82);
+    --veil-line-hover: rgb(145 170 255 / 0.56);
+    --veil-line-emphasis: rgb(145 170 255 / 0.62);
+    --veil-accent-line: rgb(145 170 255 / 0.62);
+
+    --tone-journal-bg: rgb(145 170 255 / 0.12);
+    --tone-journal-fg: rgb(145 170 255);
+    --tone-journal-line: rgb(145 170 255 / 0.62);
+    --tone-conference-bg: rgb(145 170 255 / 0.12);
+    --tone-conference-fg: rgb(145 170 255);
+    --tone-conference-line: rgb(145 170 255 / 0.62);
+    --tone-workshop-bg: rgb(145 170 255 / 0.12);
+    --tone-workshop-fg: rgb(145 170 255);
+    --tone-workshop-line: rgb(145 170 255 / 0.62);
+    --tone-preprint-bg: rgb(244 122 89 / 0.12);
+    --tone-preprint-fg: rgb(255 154 128);
+    --tone-preprint-line: rgb(244 122 89 / 0.55);
+    --tone-chapter-bg: rgb(100 216 196 / 0.11);
+    --tone-chapter-fg: rgb(124 227 209);
+    --tone-chapter-line: rgb(100 216 196 / 0.5);
+    --tone-poster-bg: rgb(244 122 89 / 0.12);
+    --tone-poster-fg: rgb(255 154 128);
+    --tone-poster-line: rgb(244 122 89 / 0.55);
+    --tone-demo-bg: rgb(100 216 196 / 0.11);
+    --tone-demo-fg: rgb(124 227 209);
+    --tone-demo-line: rgb(100 216 196 / 0.5);
+    --tone-thesis-bg: rgb(18 26 41);
+    --tone-thesis-fg: rgb(182 191 206);
+    --tone-thesis-line: rgb(42 52 69);
+    --tone-report-bg: rgb(244 122 89 / 0.12);
+    --tone-report-fg: rgb(244 122 89);
+    --tone-report-line: rgb(244 122 89 / 0.55);
+    --tone-success-fg: rgb(124 227 209);
+    --tone-success-line: rgb(100 216 196 / 0.5);
+    --tone-warning-fg: rgb(255 154 128);
+    --tone-warning-line: rgb(244 122 89 / 0.55);
+
     --color-text-secondary: #b6bfce;
-    --color-border: #2a3445;
-    --color-accent: #91aaff;
     --color-accent-hover: #bed0ff;
-    --color-signal: #f47a59;
-    --color-code-bg: #161f2e;
   }
 
   html {
@@ -97,19 +244,19 @@
 
 @layer components {
   .nav-link {
-    @apply text-sm font-semibold text-[#5f6470] transition-colors duration-200 hover:text-[#172033];
+    @apply text-sm font-semibold text-body-3 transition-colors duration-200 hover:text-ink;
   }
 
   .nav-link.active {
-    @apply text-[#1E3A8A];
+    @apply text-accent;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#1E3A8A] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#14265b] hover:shadow-[0_10px_24px_rgba(30,58,138,0.2)] active:translate-y-0 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent-solid px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-accent-solid-hover hover:shadow-[0_10px_24px_rgba(30,58,138,0.2)] active:translate-y-0 active:scale-[0.98];
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#c8c6bf] bg-transparent px-5 py-2.5 text-sm font-semibold text-[#172033] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#172033] hover:bg-[#faf9f5] hover:shadow-[0_10px_24px_rgba(23,32,51,0.08)] active:translate-y-0 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line-2 bg-transparent px-5 py-2.5 text-sm font-semibold text-ink transition-all duration-300 hover:-translate-y-0.5 hover:border-line-active hover:bg-surface hover:shadow-[0_10px_24px_rgba(23,32,51,0.08)] active:translate-y-0 active:scale-[0.98];
   }
 
   .btn-primary > [aria-hidden],
@@ -123,11 +270,11 @@
   }
 
   .eyebrow {
-    @apply text-[0.7rem] font-bold uppercase tracking-[0.19em] text-[#1E3A8A];
+    @apply text-[0.7rem] font-bold uppercase tracking-[0.19em] text-accent;
   }
 
   .text-link {
-    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E3A8A] transition-colors duration-300 hover:text-[#DF5B38];
+    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-accent transition-colors duration-300 hover:text-signal;
     background-image: linear-gradient(currentColor, currentColor);
     background-position: 0 100%;
     background-repeat: no-repeat;
@@ -148,15 +295,15 @@
   }
 
   .section-rule {
-    @apply border-t border-[#d8d6cf];
+    @apply border-t border-line;
   }
 
   .tag {
-    @apply inline-flex rounded-full border border-[#d8d6cf] px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#666a73];
+    @apply inline-flex rounded-full border border-line px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-body-4;
   }
 
   .bibtex-block {
-    @apply overflow-x-auto whitespace-pre rounded-lg bg-[#eae8e1] p-4 font-mono text-xs text-gray-700;
+    @apply overflow-x-auto whitespace-pre rounded-lg bg-code p-4 font-mono text-xs text-code-text;
   }
 
   .motion-ready [data-reveal] {
@@ -271,245 +418,13 @@
   }
 }
 
-/* Dark palette overrides for the existing utility-based design system. */
-html.dark body.bg-paper {
-  background-color: var(--color-bg);
-}
-
-html.dark .nav-link {
-  color: var(--color-text-secondary);
-}
-
-html.dark .nav-link.active,
-html.dark .eyebrow,
-html.dark .text-link {
-  color: var(--color-accent);
-}
-
-html.dark .text-link:hover {
-  color: var(--color-signal);
-}
-
-html.dark .btn-primary {
-  background-color: #3659b6;
-}
-
-html.dark .btn-secondary {
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-
-html.dark .section-rule {
-  border-color: var(--color-border);
-}
-
-html.dark .tag {
-  border-color: var(--color-border);
-  color: var(--color-text-secondary);
-}
-
-html.dark .bibtex-block {
-  background-color: var(--color-code-bg);
-  color: var(--color-text-secondary);
-}
-
-html.dark body.text-ink,
-html.dark [class~="text-[#172033]"],
-html.dark [class~="text-[#111827]"],
-html.dark [class~="text-gray-800"] {
-  color: var(--color-text);
-}
-
-html.dark [class~="text-[#4B5563]"],
-html.dark [class~="text-[#555b67]"],
-html.dark [class~="text-[#5f6470]"],
-html.dark [class~="text-[#666a73]"],
-html.dark [class~="text-[#6B7280]"] {
-  color: var(--color-text-secondary);
-}
-
-html.dark [class~="text-[#73766f]"],
-html.dark [class~="text-[#81847f]"],
-html.dark [class~="text-[#92948e]"],
-html.dark [class~="text-gray-500"],
-html.dark [class~="text-gray-600"],
-html.dark [class~="text-gray-700"] {
-  color: var(--color-text-muted);
-}
-
-html.dark [class~="text-[#1E3A8A]"],
-html.dark [class~="text-indigo-800"] {
-  color: var(--color-accent);
-}
-
-html.dark [class~="text-[#DF5B38]"],
-html.dark [class~="text-yellow-800"] {
-  color: var(--color-signal);
-}
-
-html.dark [class~="text-[#f18a6e]"] {
-  color: #ff9a80;
-}
-
-html.dark [class~="bg-[#f3f1eb]"],
-html.dark [class~="bg-white"] {
-  background-color: var(--color-bg);
-}
-
-html.dark [class~="bg-[#f3f1eb]/90"] {
-  background-color: rgb(12 17 27 / 0.9);
-}
-
-html.dark [class~="bg-[#faf9f5]"],
-html.dark [class~="bg-[#F3F4F6]"],
-html.dark [class~="bg-gray-50"],
-html.dark [class~="bg-gray-100"] {
-  background-color: var(--color-surface);
-}
-
-html.dark [class~="bg-[#faf9f5]/60"] {
-  background-color: rgb(18 26 41 / 0.68);
-}
-
-html.dark [class~="bg-[#e6e3dc]"] {
-  background-color: #202a39;
-}
-
-html.dark [class~="bg-[#eae8e1]"] {
-  background-color: var(--color-code-bg);
-}
-
-html.dark [class~="bg-[#172033]"] {
-  background-color: #162744;
-}
-
-html.dark [class~="bg-[#1E3A8A]"] {
-  background-color: #3659b6;
-}
-
-html.dark [class~="bg-indigo-50"] {
-  background-color: rgb(145 170 255 / 0.12);
-}
-
-html.dark [class~="bg-blue-50"],
-html.dark [class~="bg-violet-50"] {
-  background-color: rgb(145 170 255 / 0.12);
-}
-
-html.dark [class~="bg-yellow-50"],
-html.dark [class~="bg-amber-50"],
-html.dark [class~="bg-pink-50"] {
-  background-color: rgb(244 122 89 / 0.12);
-}
-
-html.dark [class~="bg-emerald-50"],
-html.dark [class~="bg-teal-50"] {
-  background-color: rgb(100 216 196 / 0.11);
-}
-
-html.dark [class~="border-[#d8d6cf]"],
-html.dark [class~="border-[#c8c6bf]"],
-html.dark [class~="border-[#b9b7b0]"],
-html.dark [class~="border-[#E5E7EB]"],
-html.dark [class~="border-gray-200"] {
-  border-color: var(--color-border);
-}
-
-html.dark [class~="border-[#d8d6cf]/80"] {
-  border-color: rgb(42 52 69 / 0.82);
-}
-
-html.dark [class~="border-[#172033]"],
-html.dark [class~="border-[#1E3A8A]"],
-html.dark [class~="border-[#9ca9ce]"],
-html.dark [class~="border-blue-200"],
-html.dark [class~="border-indigo-200"],
-html.dark [class~="border-violet-200"] {
-  border-color: rgb(145 170 255 / 0.62);
-}
-
-html.dark [class~="border-yellow-200"],
-html.dark [class~="border-amber-200"],
-html.dark [class~="border-amber-300"],
-html.dark [class~="border-pink-200"] {
-  border-color: rgb(244 122 89 / 0.55);
-}
-
-html.dark [class~="border-emerald-200"],
-html.dark [class~="border-emerald-300"],
-html.dark [class~="border-teal-200"] {
-  border-color: rgb(100 216 196 / 0.5);
-}
-
-html.dark [class~="text-blue-800"],
-html.dark [class~="text-violet-800"] {
-  color: var(--color-accent);
-}
-
-html.dark [class~="text-amber-800"],
-html.dark [class~="text-pink-800"] {
-  color: #ff9a80;
-}
-
-html.dark [class~="text-emerald-800"],
-html.dark [class~="text-teal-800"] {
-  color: #7ce3d1;
-}
-
-html.dark [class~="hover:text-[#172033]"]:hover {
-  color: var(--color-text);
-}
-
-html.dark [class~="hover:text-[#1E3A8A]"]:hover {
-  color: var(--color-accent);
-}
-
-html.dark [class~="hover:text-[#DF5B38]"]:hover {
-  color: var(--color-signal);
-}
-
-html.dark [class~="hover:border-[#172033]"]:hover,
-html.dark [class~="hover:border-[#1E3A8A]"]:hover {
-  border-color: var(--color-accent);
-}
-
-html.dark [class~="hover:border-[#DF5B38]"]:hover {
-  border-color: var(--color-signal);
-}
-
-html.dark [class~="hover:border-[#b9b7b0]"]:hover {
-  border-color: rgb(145 170 255 / 0.56);
-}
-
-html.dark [class~="hover:bg-[#faf9f5]"]:hover {
-  background-color: var(--color-surface);
-}
-
+/* Dark-only effects that are not colour tokens. */
 html.dark .btn-primary:hover {
-  background-color: #476bd0;
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
 }
 
-html.dark .btn-secondary:hover,
 html.dark .theme-toggle:hover {
   background-color: var(--color-surface);
-}
-
-html.dark .btn-secondary:hover {
-  border-color: var(--color-accent);
-}
-
-html.dark .interactive-row:hover :is(h2, h3),
-html.dark .group:hover [class~="group-hover:text-[#1E3A8A]"] {
-  color: var(--color-accent);
-}
-
-html.dark .group:hover [class~="group-hover:text-[#DF5B38]"] {
-  color: var(--color-signal);
-}
-
-html.dark .group:hover [class~="group-hover:border-[#DF5B38]"] {
-  border-color: var(--color-signal);
 }
 
 html.dark [data-site-header].is-scrolled {

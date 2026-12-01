@@ -1,18 +1,20 @@
 ---
 interface Props {
   label: string;
-  variant?: 'default' | 'accent' | 'success' | 'warning' | 'muted';
+  /** `plain` applies no colours, for callers that pass their own via `class`. */
+  variant?: 'default' | 'accent' | 'success' | 'warning' | 'muted' | 'plain';
   class?: string;
 }
 
 const { label, variant = 'default', class: className = '' } = Astro.props;
 
 const variants: Record<string, string> = {
-  default: 'bg-transparent text-[#666a73] border-[#c8c6bf]',
-  accent: 'bg-transparent text-[#1E3A8A] border-[#9ca9ce]',
-  success: 'bg-transparent text-emerald-800 border-emerald-300',
-  warning: 'bg-transparent text-amber-800 border-amber-300',
-  muted: 'bg-transparent text-[#81847f] border-[#d8d6cf]',
+  default: 'bg-transparent text-body-4 border-line-2',
+  accent: 'bg-transparent text-accent border-accent-line',
+  success: 'bg-transparent text-tone-success-fg border-tone-success-line',
+  warning: 'bg-transparent text-tone-warning-fg border-tone-warning-line',
+  muted: 'bg-transparent text-muted-2 border-line',
+  plain: '',
 };
 ---
 
