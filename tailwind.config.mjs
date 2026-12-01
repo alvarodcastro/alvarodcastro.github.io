@@ -69,17 +69,18 @@ export default {
         DEFAULT: {
           css: {
             maxWidth: '48rem',
-            color: '#111827',
+            // Theme variables from global.css, so prose follows dark mode too.
+            color: 'rgb(var(--rgb-prose-body))',
             a: {
-              color: '#1E3A8A',
-              '&:hover': { color: '#DF5B38' },
+              color: 'rgb(var(--rgb-accent))',
+              '&:hover': { color: 'rgb(var(--rgb-signal))' },
             },
             'h1,h2,h3,h4': {
               fontFamily: 'Newsreader, Georgia, serif',
-              color: '#172033',
+              color: 'rgb(var(--rgb-ink))',
             },
             code: {
-              backgroundColor: '#F3F4F6',
+              backgroundColor: 'rgb(var(--rgb-chip))',
               padding: '0.125rem 0.375rem',
               borderRadius: '0.25rem',
               fontWeight: '400',

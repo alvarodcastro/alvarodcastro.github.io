@@ -25,6 +25,7 @@
     --rgb-muted-4: 107 114 128;
     --rgb-muted-5: 75 85 99;
     --rgb-code-text: 55 65 81;
+    --rgb-prose-body: 17 24 39;
     --rgb-accent: 30 58 138;
     --rgb-accent-hover: 20 38 91;
     --rgb-signal: 223 91 56;
@@ -113,6 +114,7 @@
     --rgb-muted-4: 146 157 172;
     --rgb-muted-5: 146 157 172;
     --rgb-code-text: 182 191 206;
+    --rgb-prose-body: 182 191 206;
     --rgb-accent: 145 170 255;
     --rgb-accent-hover: 190 208 255;
     --rgb-signal: 244 122 89;
