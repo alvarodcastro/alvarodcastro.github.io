@@ -77,8 +77,8 @@ Content images go in `src/assets/images/`. Import them and render them with `ast
 ## Styling
 
 - **Fonts:** Manrope (sans, body) and Newsreader (serif, headings), loaded from Google Fonts in `src/layouts/BaseLayout.astro` and mapped in `tailwind.config.mjs`.
-- **Palette:** paper `#F3F1EB`, ink `#172033`, navy `#1E3A8A`, terracotta `#DF5B38`. Theme values are exposed as `--color-*` variables in `src/styles/global.css`.
-- **Dark mode:** a `dark` class on `<html>`, set by `ThemeToggle.astro` and an inline script in `BaseLayout`, and stored in `localStorage.theme`. Components mostly use hard-coded hex classes such as `text-[#172033]`, and `global.css` remaps each one under `html.dark [class~="…"]`. A new hex class therefore needs its own dark override. Otherwise, use a class that is already remapped or a `--color-*` variable.
+- **Colours:** use the semantic Tailwind tokens defined in `tailwind.config.mjs`, never hex (`text-[#…]`) or palette (`text-gray-600`) classes. Text: `ink`, `body-1`…`5`, `muted`…`muted-5`, `accent`, `signal`. Backgrounds: `paper`, `surface`, `chip`, `inverse`. Borders: `line`, `line-2`, `line-3`. Publication-type and badge tones: `tone-*`. `terracotta` (`#DF5B38`) and `navy` (`#1E3A8A`) are static brand colours that look the same in both themes.
+- **Dark mode:** a `dark` class on `<html>`, set by `ThemeToggle.astro` and an inline script in `BaseLayout`, and stored in `localStorage.theme`. Every token is backed by a CSS variable in `src/styles/global.css` (`--rgb-*`, `--veil-*` or `--tone-*`), with its light value in `:root` and its dark value in `html.dark`, so no per-class dark overrides are needed. To add a colour, add a light/dark variable pair there and a token in `tailwind.config.mjs`.
 - **Motion:** add `data-reveal` to an element for a scroll reveal. The animation is handled by `src/components/ui/Motion.astro` and is disabled under `prefers-reduced-motion`.
 
 ## Deployment
