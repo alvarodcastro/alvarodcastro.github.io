@@ -20,16 +20,16 @@ const githubUrl =
   <div class="py-10 sm:py-12">
     {
       projects.length > 0 ? (
-        <div class="border-y border-[#c8c6bf]">
+        <div class="border-y border-line-2">
           {projects.map((project) => (
             <ProjectItem project={project} />
           ))}
         </div>
       ) : (
-        <div class="border-y border-[#c8c6bf] py-9 sm:flex sm:items-center sm:justify-between sm:gap-10">
+        <div class="border-y border-line-2 py-9 sm:flex sm:items-center sm:justify-between sm:gap-10">
           <div>
-            <h2 class="font-serif text-2xl font-medium text-[#172033]">Project notes are coming</h2>
-            <p class="mt-2 max-w-2xl text-sm leading-6 text-[#666a73]">
+            <h2 class="font-serif text-2xl font-medium text-ink">Project notes are coming</h2>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-body-4">
               Detailed project pages will appear here as the code and documentation are ready to
               share.
             </p>

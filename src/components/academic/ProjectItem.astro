@@ -16,13 +16,13 @@ const statusVariant: Record<string, 'success' | 'accent' | 'muted'> = {
 };
 ---
 
-<article class="border-b border-[#d8d6cf] py-7 last:border-0">
+<article class="border-b border-line py-7 last:border-0">
   <div class="flex items-center gap-3 mb-2 flex-wrap">
     <Badge label={status} variant={statusVariant[status] ?? 'default'} />
-    <span class="text-xs text-[#73766f]">{role}</span>
+    <span class="text-xs text-muted">{role}</span>
   </div>
-  <h3 class="mb-2 font-serif text-xl font-medium leading-snug text-[#172033]">{title}</h3>
-  <p class="mb-4 max-w-3xl text-sm leading-relaxed text-[#555b67]">{summary}</p>
+  <h3 class="mb-2 font-serif text-xl font-medium leading-snug text-ink">{title}</h3>
+  <p class="mb-4 max-w-3xl text-sm leading-relaxed text-body-2">{summary}</p>
 
   {
     technologies.length > 0 && (
