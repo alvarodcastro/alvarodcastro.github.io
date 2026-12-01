@@ -89,6 +89,33 @@ export const updateCategoryMeta: Record<UpdateCategory, UpdateCategoryMeta> = {
 
 export const academicUpdates: AcademicUpdate[] = [
   {
+    slug: 'inpaktuday-2026',
+    date: '2026-11-26',
+    category: 'Event',
+    title: 'Attended INPAKTUDAY 2026 as a MONDRAGON Sariak finalist',
+    description:
+      'Took part in INPAKTUDAY, the MONDRAGON youth meeting where the finalists of the TFG-TFM MONDRAGON Sariak awards presented their work and the awards ceremony was held. I attended as a finalist in two categories.',
+    location: 'Vitoria-Gasteiz, Spain',
+    links: [
+      {
+        label: 'INPAKTUDAY 2026',
+        href: 'https://www.tulankide.com/es/inpaktuday-2026-un-punto-de-encuentro-que-situara-la-voz-y-las-ideas-de-los-y-las-jovenes-en-el-centro',
+      },
+    ],
+  },
+  {
+    slug: 'secresy4you-kickoff',
+    date: '2026-11-26',
+    category: 'Event',
+    title: 'SecReSy4You Doctoral Network kick-off meeting',
+    description:
+      'The SecReSy4You Marie Skłodowska-Curie Doctoral Network officially launched with its kick-off meeting, bringing together the consortium and the ten doctoral candidates working on the security and resilience of critical cyber-physical systems.',
+    location: 'University of Cyprus, Nicosia, Cyprus',
+    links: [
+      { label: 'Kick-off meeting', href: 'https://secresy4you.eu/wp-content/kickoff/index.html' },
+    ],
+  },
+  {
     slug: 'msca-fellowship',
     date: '2026-11-01',
     category: 'Fellowship',
