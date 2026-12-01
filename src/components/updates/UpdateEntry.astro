@@ -22,7 +22,7 @@ const {
 } = Astro.props;
 const permalink = `/updates/#${update.slug}`;
 const titleClass = [
-  'font-serif font-medium leading-snug tracking-[-0.015em] text-[#172033]',
+  'font-serif font-medium leading-snug tracking-[-0.015em] text-ink',
   compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[1.7rem]',
 ];
 ---
@@ -36,7 +36,7 @@ const titleClass = [
   data-reveal={compact ? '' : undefined}
   style={revealDelay === undefined ? undefined : `--reveal-delay: ${revealDelay}ms`}
   class:list={[
-    'update-entry interactive-row relative grid gap-4 border-b border-[#d8d6cf] py-7 last:border-0 sm:gap-8',
+    'update-entry interactive-row relative grid gap-4 border-b border-line py-7 last:border-0 sm:gap-8',
     compact ? 'sm:grid-cols-[7rem_1fr] sm:py-8' : 'sm:grid-cols-[8rem_1fr] sm:py-9',
   ]}
 >
@@ -45,14 +45,14 @@ const titleClass = [
   <div>
     <time
       datetime={update.date}
-      class="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#73766f]"
+      class="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-muted"
     >
       {formatUpdateDate(update.date)}
     </time>
     <div class="mt-2">
       <UpdateCategory category={update.category} />
     </div>
-    {update.location && <p class="mt-2 text-xs leading-5 text-[#73766f]">{update.location}</p>}
+    {update.location && <p class="mt-2 text-xs leading-5 text-muted">{update.location}</p>}
   </div>
 
   <div>
@@ -71,7 +71,7 @@ const titleClass = [
         </h3>
       )
     }
-    <p class="mt-2 max-w-2xl text-sm leading-6 text-[#666a73]">{update.description}</p>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-body-4">{update.description}</p>
 
     {
       showLinks && update.links && update.links.length > 0 && (
