@@ -1,6 +1,6 @@
 ---
 import { updateCategoryMeta, type AcademicUpdate } from '@/data/updates';
-import { getInitialCalendarMonth, hasExactUpdateDate } from '@/utils/updates';
+import { getInitialCalendarMonth } from '@/utils/updates';
 
 interface Props {
   updates: AcademicUpdate[];
@@ -8,8 +8,9 @@ interface Props {
 }
 
 const { updates, label = 'Academic updates calendar' } = Astro.props;
+// Day-precise updates are marked in the grid; month-precise ones appear only in the legend.
 const calendarUpdates = updates
-  .filter((update) => hasExactUpdateDate(update.date))
+  .filter((update) => /^\d{4}-\d{2}/.test(update.date))
   .map(({ date, endDate, slug, title, category }) => ({ date, endDate, slug, title, category }));
 const initialMonth = getInitialCalendarMonth(updates);
 const categoryColors = Object.fromEntries(
@@ -41,15 +42,18 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     >
   </div>
   <div data-calendar-grid class="calendar-grid" role="grid"></div>
-  <p class="calendar-note">
-    Only updates with a verified day are marked. Multi-day updates appear as a bar across their
-    days.
-  </p>
+  <div class="calendar-legend" data-calendar-legend></div>
+  <div class="calendar-tooltip" data-calendar-tooltip aria-hidden="true" hidden></div>
   <script type="application/json" data-calendar-data set:html={calendarData} />
 </updates-calendar>
 
 <script>
-  import { formatUpdateDateRange } from '@/utils/updates';
+  import {
+    formatUpdateDateRange,
+    formatUpdateDateShort,
+    getMonthlyUpdateCounts,
+    hasExactUpdateDate,
+  } from '@/utils/updates';
 
   interface CalendarUpdate {
     date: string;
@@ -99,6 +103,32 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     private gridElement: HTMLElement | null = null;
     private previousButton: HTMLButtonElement | null = null;
     private nextButton: HTMLButtonElement | null = null;
+    private legendElement: HTMLElement | null = null;
+    private tooltipElement: HTMLElement | null = null;
+    private tooltipCell: HTMLElement | null = null;
+    private hideTooltipTimer = 0;
+    /** Updates shown on each marked day of the current month, in date order. */
+    private cellUpdates = new WeakMap<HTMLElement, CalendarUpdate[]>();
+
+    /** The displayed month as YYYY-MM. */
+    get currentMonth(): string {
+      return `${this.month.getUTCFullYear()}-${String(this.month.getUTCMonth() + 1).padStart(2, '0')}`;
+    }
+
+    /** Shows a month given as YYYY-MM. */
+    showMonth(value: string) {
+      const [year, month] = value.split('-').map(Number);
+      if (!year || !month) return;
+      this.month = new Date(Date.UTC(year, month - 1, 1));
+      this.render();
+    }
+
+    /** Shows the latest month of a year that has updates, if any. */
+    showYear(year: string) {
+      const { months } = getMonthlyUpdateCounts(this.updates, year);
+      const latest = months.findLastIndex((count) => count > 0);
+      if (latest >= 0) this.showMonth(`${year}-${String(latest + 1).padStart(2, '0')}`);
+    }
 
     connectedCallback() {
       if (this.dataset.ready === 'true') return;
@@ -116,9 +146,13 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
       this.gridElement = this.querySelector('[data-calendar-grid]');
       this.previousButton = this.querySelector('[data-calendar-previous]');
       this.nextButton = this.querySelector('[data-calendar-next]');
+      this.legendElement = this.querySelector('[data-calendar-legend]');
+      this.tooltipElement = this.querySelector('[data-calendar-tooltip]');
 
       this.previousButton?.addEventListener('click', () => this.changeMonth(-1));
       this.nextButton?.addEventListener('click', () => this.changeMonth(1));
+      this.bindHoverHandlers();
+      window.addEventListener('scroll', () => this.positionTooltip(), { passive: true });
       this.dataset.ready = 'true';
       this.render();
     }
@@ -128,6 +162,197 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
         Date.UTC(this.month.getUTCFullYear(), this.month.getUTCMonth() + offset, 1)
       );
       this.render();
+    }
+
+    private getMarkedCell(target: EventTarget | null): HTMLElement | null {
+      return target instanceof Element
+        ? target.closest<HTMLElement>('.calendar-day--marked')
+        : null;
+    }
+
+    private getLegendRow(target: EventTarget | null): HTMLElement | null {
+      return target instanceof Element ? target.closest<HTMLElement>('[data-legend-slug]') : null;
+    }
+
+    /** Links days and legend rows that show the same update. */
+    private setLinkedHighlight(slugs: string[]) {
+      this.querySelectorAll('.is-linked').forEach((element) =>
+        element.classList.remove('is-linked')
+      );
+      slugs.forEach((slug) => {
+        this.querySelectorAll(
+          `[data-slugs~="${CSS.escape(slug)}"], [data-legend-slug="${CSS.escape(slug)}"]`
+        ).forEach((element) => element.classList.add('is-linked'));
+      });
+    }
+
+    private bindHoverHandlers() {
+      const enterCell = (event: Event) => {
+        const cell = this.getMarkedCell(event.target);
+        if (cell) {
+          this.showTooltip(cell);
+          this.setLinkedHighlight((cell.dataset.slugs ?? '').split(' ').filter(Boolean));
+          return;
+        }
+        const row = this.getLegendRow(event.target);
+        if (row) this.setLinkedHighlight([row.dataset.legendSlug ?? '']);
+      };
+      const leave = (event: Event) => {
+        const related = (event as MouseEvent | FocusEvent).relatedTarget;
+        const from = this.getMarkedCell(event.target) ?? this.getLegendRow(event.target);
+        if (!from || (related instanceof Node && from.contains(related))) return;
+        if (related instanceof Node && this.tooltipElement?.contains(related)) return;
+        this.scheduleHideTooltip();
+        this.setLinkedHighlight([]);
+      };
+
+      this.addEventListener('mouseover', enterCell);
+      this.addEventListener('focusin', enterCell);
+      this.addEventListener('mouseout', leave);
+      this.addEventListener('focusout', leave);
+      this.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') this.hideTooltip();
+      });
+      // The tooltip can be hovered, so it stays while the pointer moves onto it.
+      this.tooltipElement?.addEventListener('mouseenter', () =>
+        window.clearTimeout(this.hideTooltipTimer)
+      );
+      this.tooltipElement?.addEventListener('mouseleave', () => {
+        this.scheduleHideTooltip();
+        this.setLinkedHighlight([]);
+      });
+    }
+
+    private scheduleHideTooltip() {
+      window.clearTimeout(this.hideTooltipTimer);
+      this.hideTooltipTimer = window.setTimeout(() => this.hideTooltip(), 120);
+    }
+
+    private hideTooltip() {
+      window.clearTimeout(this.hideTooltipTimer);
+      if (this.tooltipElement) this.tooltipElement.hidden = true;
+      this.tooltipCell = null;
+    }
+
+    private showTooltip(cell: HTMLElement) {
+      const tooltip = this.tooltipElement;
+      const updates = this.cellUpdates.get(cell);
+      if (!tooltip || !updates || updates.length === 0) return;
+      window.clearTimeout(this.hideTooltipTimer);
+
+      if (this.tooltipCell !== cell) {
+        tooltip.replaceChildren(
+          ...updates.map((update) => {
+            const row = document.createElement('span');
+            row.className = 'calendar-tooltip__row';
+            const marker = document.createElement('span');
+            marker.className = update.endDate
+              ? 'calendar-swatch calendar-swatch--range'
+              : 'calendar-swatch';
+            this.applyCategoryColors(marker, update.category);
+            const text = document.createElement('span');
+            const title = document.createElement('span');
+            title.className = 'calendar-tooltip__title';
+            title.textContent = update.title;
+            text.append(title);
+            if (update.endDate) {
+              const range = document.createElement('span');
+              range.className = 'calendar-tooltip__range';
+              range.textContent = formatUpdateDateRange(update.date, update.endDate);
+              text.append(range);
+            }
+            row.append(marker, text);
+            return row;
+          })
+        );
+        this.tooltipCell = cell;
+      }
+
+      tooltip.hidden = false;
+      this.positionTooltip();
+      // Focus scrolls the day into view after focus events fire, so place it again next frame.
+      requestAnimationFrame(() => this.positionTooltip());
+    }
+
+    private positionTooltip() {
+      const tooltip = this.tooltipElement;
+      const cell = this.tooltipCell;
+      if (!tooltip || !cell || tooltip.hidden) return;
+      const host = this.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      const tipRect = tooltip.getBoundingClientRect();
+      const gap = 6;
+      const headerHeight =
+        document.querySelector<HTMLElement>('[data-site-header]')?.getBoundingClientRect().bottom ??
+        0;
+      const left = Math.min(
+        Math.max(cellRect.left + cellRect.width / 2 - tipRect.width / 2 - host.left, 0),
+        Math.max(host.width - tipRect.width, 0)
+      );
+      // Above the day when there is room below the sticky header, otherwise below it.
+      const fitsAbove = cellRect.top - tipRect.height - gap >= headerHeight;
+      const top = fitsAbove
+        ? cellRect.top - host.top - tipRect.height - gap
+        : cellRect.bottom - host.top + gap;
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+
+    private renderLegend(monthKey: string, monthStartDay: number, monthEndDay: number) {
+      if (!this.legendElement) return;
+      const monthUpdates = this.updates
+        .filter((update) => {
+          if (update.endDate) {
+            return (
+              toDayNumber(update.date) <= monthEndDay &&
+              toDayNumber(update.endDate) >= monthStartDay
+            );
+          }
+          return update.date.slice(0, 7) === monthKey;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+
+      if (monthUpdates.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'calendar-legend__empty';
+        empty.textContent = 'No updates this month.';
+        this.legendElement.replaceChildren(empty);
+        return;
+      }
+
+      const list = document.createElement('ul');
+      list.className = 'calendar-legend__list';
+      list.setAttribute('aria-label', `Updates in ${this.labelElement?.textContent ?? monthKey}`);
+      monthUpdates.forEach((update) => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'calendar-legend__row';
+        link.href = `/updates/#${update.slug}`;
+        link.dataset.legendSlug = update.slug;
+        link.title = update.endDate
+          ? `${update.title} (${formatUpdateDateRange(update.date, update.endDate)})`
+          : update.title;
+
+        const marker = document.createElement('span');
+        marker.className = update.endDate
+          ? 'calendar-swatch calendar-swatch--range'
+          : 'calendar-swatch';
+        marker.setAttribute('aria-hidden', 'true');
+        this.applyCategoryColors(marker, update.category);
+
+        const date = document.createElement('span');
+        date.className = 'calendar-legend__date';
+        date.textContent = formatUpdateDateShort(update.date, update.endDate);
+
+        const title = document.createElement('span');
+        title.className = 'calendar-legend__title';
+        title.textContent = update.title;
+
+        link.append(marker, date, title);
+        item.append(link);
+        list.append(item);
+      });
+      this.legendElement.replaceChildren(list);
     }
 
     private applyCategoryColors(element: HTMLElement, category: string) {
@@ -207,7 +432,10 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
       const monthStartDay = Math.round(Date.UTC(year, month, 1) / DAY_IN_MS);
       const monthEndDay = monthStartDay + daysInMonth - 1;
       const multiDayUpdates = this.getMultiDayUpdates(monthStartDay, monthEndDay);
-      const singleDayUpdates = this.updates.filter((update) => !update.endDate);
+      const singleDayUpdates = this.updates.filter(
+        (update) => !update.endDate && hasExactUpdateDate(update.date)
+      );
+      this.hideTooltip();
       const rowLanes = new Map<number, Map<string, number>>();
       const getLane = (slug: string, row: number) => {
         if (!rowLanes.has(row)) {
@@ -272,6 +500,13 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
         const link = document.createElement('a');
         link.className = 'calendar-day calendar-day--marked';
         link.href = `/updates/#${destination}`;
+        link.dataset.slugs = dayUpdates.map((update) => update.slug).join(' ');
+        this.cellUpdates.set(
+          link,
+          [...dayUpdates].sort(
+            (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)
+          )
+        );
         link.setAttribute('role', 'gridcell');
         link.setAttribute(
           'aria-label',
@@ -309,7 +544,6 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
                 bar.classList.add('calendar-bar--cut-end');
               }
               bar.style.setProperty('--lane', String(lane));
-              bar.title = span.category;
               this.applyCategoryColors(bar, span.category);
               bars.append(bar);
             });
@@ -332,7 +566,6 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
           [...new Set(daySingles.map((update) => update.category))].forEach((category) => {
             const marker = document.createElement('span');
             marker.className = 'calendar-marker';
-            marker.title = category;
             this.applyCategoryColors(marker, category);
             markers.append(marker);
           });
@@ -341,6 +574,12 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
         this.gridElement.append(link);
       }
+
+      const monthKey = this.currentMonth;
+      this.renderLegend(monthKey, monthStartDay, monthEndDay);
+      this.dispatchEvent(
+        new CustomEvent('calendar-monthchange', { bubbles: true, detail: { month: monthKey } })
+      );
     }
   }
 
@@ -351,6 +590,7 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
 <style>
   updates-calendar {
+    position: relative;
     display: block;
     width: 100%;
     max-width: 18rem;
@@ -524,11 +764,153 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     line-height: 1;
   }
 
-  .calendar-note {
+  /* Days and legend rows linked to the hovered or focused update */
+  :global(.calendar-day--marked.is-linked) {
+    background: rgb(var(--rgb-accent) / 0.09);
+  }
+
+  /* Category swatch: a dot for single-day updates, a short bar for multi-day ones */
+  :global(.calendar-swatch) {
+    width: 0.45rem;
+    height: 0.45rem;
+    flex: none;
+    border-radius: 9999px;
+    background: var(--category-color);
+  }
+
+  :global(.calendar-swatch--range) {
+    width: 0.8rem;
+    height: 0.3rem;
+  }
+
+  :global(html.dark .calendar-swatch) {
+    background: var(--category-color-dark);
+  }
+
+  /* Legend for the displayed month */
+  .calendar-legend {
     margin-top: 0.6rem;
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.45rem;
+  }
+
+  :global(.calendar-legend__list) {
+    display: grid;
+    gap: 0.05rem;
+  }
+
+  :global(.calendar-legend__row) {
+    display: grid;
+    grid-template-columns: 0.8rem auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.45rem;
+    min-height: 1.75rem;
+    border-radius: 0.25rem;
+    padding: 0.15rem 0.3rem;
+    color: var(--color-text);
+    font-size: 0.68rem;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 160ms ease;
+  }
+
+  :global(.calendar-legend__row .calendar-swatch) {
+    justify-self: center;
+  }
+
+  :global(.calendar-legend__row:hover),
+  :global(.calendar-legend__row.is-linked) {
+    background: rgb(var(--rgb-accent) / 0.08);
+  }
+
+  :global(.calendar-legend__row:hover .calendar-legend__title) {
+    color: var(--color-accent);
+  }
+
+  :global(.calendar-legend__date) {
     color: var(--color-text-muted);
-    font-size: 0.65rem;
-    line-height: 1.45;
+    font-size: 0.62rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  :global(.calendar-legend__title) {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.calendar-legend__empty) {
+    padding: 0.3rem;
+    color: var(--color-text-muted);
+    font-size: 0.68rem;
+  }
+
+  /* Hover and focus tooltip for marked days */
+  .calendar-tooltip {
+    position: absolute;
+    z-index: 20;
+    display: grid;
+    width: max-content;
+    max-width: min(16rem, 100%);
+    gap: 0.4rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.4rem;
+    background: rgb(var(--rgb-raised));
+    padding: 0.45rem 0.55rem;
+    box-shadow: 0 10px 24px rgb(var(--rgb-ink) / 0.12);
+    color: var(--color-text);
+    font-size: 0.68rem;
+    line-height: 1.35;
+    animation: calendar-tooltip-in 120ms ease both;
+  }
+
+  .calendar-tooltip[hidden] {
+    display: none;
+  }
+
+  :global(html.dark) .calendar-tooltip {
+    background: rgb(var(--rgb-surface));
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+  }
+
+  :global(.calendar-tooltip__row) {
+    display: grid;
+    grid-template-columns: 0.8rem 1fr;
+    align-items: start;
+    column-gap: 0.4rem;
+  }
+
+  :global(.calendar-tooltip__row .calendar-swatch) {
+    justify-self: center;
+    margin-top: 0.28rem;
+  }
+
+  :global(.calendar-tooltip__title) {
+    display: block;
+    font-weight: 700;
+  }
+
+  :global(.calendar-tooltip__range) {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.62rem;
+    font-weight: 600;
+  }
+
+  @keyframes calendar-tooltip-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .calendar-tooltip {
+      animation: none;
+    }
   }
 
   :global(html.dark) .calendar-header button:hover,

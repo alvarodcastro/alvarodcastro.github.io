@@ -36,6 +36,9 @@ export default {
         raised: v('raised'),
         surface: { DEFAULT: v('surface'), veil: 'var(--veil-surface)' },
         chip: v('chip'),
+        // Update activity scale (month chips on /updates/), 0 = none to 4 = most
+        activity: Object.fromEntries([0, 1, 2, 3, 4].map((n) => [n, v(`activity-${n}`)])),
+        'on-activity': Object.fromEntries([0, 1, 2, 3, 4].map((n) => [n, v(`on-activity-${n}`)])),
         placeholder: v('placeholder'),
         code: v('code'),
         inverse: v('inverse'),

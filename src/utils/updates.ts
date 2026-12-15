@@ -108,6 +108,61 @@ export function formatUpdateDateRange(
   return getUpdateDateRangeParts(start, end, monthStyle).join('');
 }
 
+/**
+ * Short date or range without the year, for lists that already show the month and year:
+ * "25 Nov", "9–13 Jun", "28 Jun – 3 Jul". Ranges across years keep their years.
+ * A month-only date gives the month ("Jun").
+ */
+export function formatUpdateDateShort(start: string, end?: string): string {
+  const format = (value: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(toUtcDate(value));
+
+  if (!hasExactUpdateDate(start)) return format(start, { month: 'short' });
+  if (!end) return format(start, { day: 'numeric', month: 'short' });
+  if (start.slice(0, 4) !== end.slice(0, 4)) return formatUpdateDateRange(start, end);
+  if (start.slice(0, 7) !== end.slice(0, 7)) {
+    return `${format(start, { day: 'numeric', month: 'short' })} – ${format(end, {
+      day: 'numeric',
+      month: 'short',
+    })}`;
+  }
+  return `${format(start, { day: 'numeric' })}–${format(end, { day: 'numeric', month: 'short' })}`;
+}
+
+export interface MonthlyUpdateCounts {
+  /** All updates whose start date falls in the year, including year-only dates. */
+  total: number;
+  /** Updates starting in each month, January first. Year-only updates count in no month. */
+  months: number[];
+}
+
+/**
+ * Counts updates for one year by start month. A multi-day update counts once, in the month of
+ * its start `date`. Shared by the /updates/ page and the calendar.
+ */
+export function getMonthlyUpdateCounts(
+  updates: Pick<AcademicUpdate, 'date'>[],
+  year: string | number
+): MonthlyUpdateCounts {
+  const prefix = String(year);
+  const months = Array.from({ length: 12 }, () => 0);
+  let total = 0;
+
+  for (const { date } of updates) {
+    if (date.slice(0, 4) !== prefix) continue;
+    total += 1;
+    const month = Number(date.slice(5, 7));
+    if (month >= 1 && month <= 12) months[month - 1] += 1;
+  }
+
+  return { total, months };
+}
+
+/** Intensity level (0–4) of a month chip: 0 is no updates, 4 is four or more. */
+export function getUpdateActivityLevel(count: number): 0 | 1 | 2 | 3 | 4 {
+  return Math.max(0, Math.min(4, Math.floor(count))) as 0 | 1 | 2 | 3 | 4;
+}
+
 /** Calendar opens on the month of the latest update's start date. */
 export function getInitialCalendarMonth(updates: AcademicUpdate[]): string {
   const latestWithMonth = sortUpdates(updates).find((update) => /^\d{4}-\d{2}/.test(update.date));
