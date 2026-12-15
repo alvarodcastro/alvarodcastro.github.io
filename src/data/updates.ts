@@ -1,3 +1,5 @@
+import { validateUpdates } from '@/utils/updates';
+
 export type UpdateCategory =
   | 'Research'
   | 'Publication'
@@ -17,8 +19,17 @@ export interface UpdateLink {
 export interface AcademicUpdate {
   /** Stable fragment used by /updates/#slug. Do not change after publishing. */
   slug: string;
-  /** ISO date with only the precision that is verified: YYYY, YYYY-MM, or YYYY-MM-DD. */
+  /**
+   * ISO date with only the precision that is verified: YYYY, YYYY-MM, or YYYY-MM-DD.
+   * For multi-day updates (courses, workshops, conferences) this is the start date.
+   */
   date: string;
+  /**
+   * Optional last day of a multi-day update, as an ISO YYYY-MM-DD date.
+   * Only allowed when `date` is a full YYYY-MM-DD date, and it must be later than `date`.
+   * Checked at build time by `validateUpdates` in `src/utils/updates.ts`.
+   */
+  endDate?: string;
   category: UpdateCategory;
   title: string;
   description: string;
@@ -94,7 +105,7 @@ export const updateCategoryMeta: Record<UpdateCategory, UpdateCategoryMeta> = {
   },
 };
 
-export const academicUpdates: AcademicUpdate[] = [
+export const academicUpdates: AcademicUpdate[] = validateUpdates([
   {
     slug: 'inpaktuday-2026',
     date: '2026-11-26',
@@ -215,7 +226,8 @@ export const academicUpdates: AcademicUpdate[] = [
   },
   {
     slug: 'initg-malaga-2025',
-    date: '2025-11-30',
+    date: '2025-11-29',
+    endDate: '2025-11-30',
     category: 'Training',
     title: 'Completed init.g(malaga) 2025 at Google',
     description:
@@ -249,20 +261,22 @@ export const academicUpdates: AcademicUpdate[] = [
   },
   {
     slug: 'course-ethical-hacking-cyberdefence-2025',
-    date: '2025-06-27',
+    date: '2025-06-23',
+    endDate: '2025-06-27',
     category: 'Training',
     title: 'Completed the Ethical Hacking and Cyber Defence course',
     description:
-      '20-hour in-person course taught by Sofistic (23–27 June 2025), within the UMA International Chair funded by INCIBE.',
+      '20-hour in-person course taught by Sofistic, within the UMA International Chair funded by INCIBE.',
     location: 'University of Málaga, Spain',
   },
   {
     slug: 'course-cyber-threat-defense-2025',
-    date: '2025-06-13',
+    date: '2025-06-09',
+    endDate: '2025-06-13',
     category: 'Training',
     title: 'Completed the Cyber Threat Defense course',
     description:
-      '20-hour in-person course taught by Sofistic (9–13 June 2025), within the UMA International Chair funded by INCIBE.',
+      '20-hour in-person course taught by Sofistic, within the UMA International Chair funded by INCIBE.',
     location: 'University of Málaga, Spain',
   },
-];
+]);

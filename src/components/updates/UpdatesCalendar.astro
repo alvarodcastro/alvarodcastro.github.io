@@ -10,7 +10,7 @@ interface Props {
 const { updates, label = 'Academic updates calendar' } = Astro.props;
 const calendarUpdates = updates
   .filter((update) => hasExactUpdateDate(update.date))
-  .map(({ date, slug, title, category }) => ({ date, slug, title, category }));
+  .map(({ date, endDate, slug, title, category }) => ({ date, endDate, slug, title, category }));
 const initialMonth = getInitialCalendarMonth(updates);
 const categoryColors = Object.fromEntries(
   Object.entries(updateCategoryMeta).map(([category, meta]) => [
@@ -41,13 +41,19 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     >
   </div>
   <div data-calendar-grid class="calendar-grid" role="grid"></div>
-  <p class="calendar-note">Only updates with a verified day are marked.</p>
+  <p class="calendar-note">
+    Only updates with a verified day are marked. Multi-day updates appear as a bar across their
+    days.
+  </p>
   <script type="application/json" data-calendar-data set:html={calendarData} />
 </updates-calendar>
 
 <script>
+  import { formatUpdateDateRange } from '@/utils/updates';
+
   interface CalendarUpdate {
     date: string;
+    endDate?: string;
     slug: string;
     title: string;
     category: string;
@@ -62,6 +68,28 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     updates: CalendarUpdate[];
     categoryColors: Record<string, CategoryColors>;
   }
+
+  interface MultiDayUpdate extends CalendarUpdate {
+    endDate: string;
+    startDay: number;
+    endDay: number;
+  }
+
+  /** Lanes shown as bars; further overlapping multi-day updates are summarised as "+N". */
+  const MAX_VISIBLE_LANES = 2;
+  const DAY_IN_MS = 86_400_000;
+
+  const toDayNumber = (value: string) => {
+    const [year, month, day] = value.split('-').map(Number);
+    return Math.round(Date.UTC(year, month - 1, day) / DAY_IN_MS);
+  };
+
+  const longDateFormat = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
   class AcademicUpdatesCalendar extends HTMLElement {
     private month = new Date();
@@ -102,6 +130,51 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
       this.render();
     }
 
+    private applyCategoryColors(element: HTMLElement, category: string) {
+      const colors = this.categoryColors[category];
+      if (!colors) return;
+      element.style.setProperty('--category-color', colors.color);
+      element.style.setProperty('--category-color-dark', colors.darkColor);
+    }
+
+    /** Multi-day updates overlapping the displayed month, earliest and longest first. */
+    private getMultiDayUpdates(monthStartDay: number, monthEndDay: number): MultiDayUpdate[] {
+      return this.updates
+        .filter((update): update is CalendarUpdate & { endDate: string } => Boolean(update.endDate))
+        .map((update) => ({
+          ...update,
+          startDay: toDayNumber(update.date),
+          endDay: toDayNumber(update.endDate),
+        }))
+        .filter((update) => update.startDay <= monthEndDay && update.endDay >= monthStartDay)
+        .sort(
+          (a, b) => a.startDay - b.startDay || b.endDay - a.endDay || a.title.localeCompare(b.title)
+        );
+    }
+
+    /**
+     * Assigns each multi-day update a lane within one week row: the lowest lane free for its whole
+     * segment in that row (interval partitioning), so bars never overlap.
+     */
+    private assignRowLanes(
+      updates: MultiDayUpdate[],
+      rowStartDay: number,
+      rowEndDay: number
+    ): Map<string, number> {
+      const lanes = new Map<string, number>();
+      const laneEnds: number[] = [];
+      updates
+        .filter((update) => update.startDay <= rowEndDay && update.endDay >= rowStartDay)
+        .forEach((update) => {
+          const segmentStart = Math.max(update.startDay, rowStartDay);
+          let lane = laneEnds.findIndex((laneEnd) => laneEnd < segmentStart);
+          if (lane === -1) lane = laneEnds.length;
+          laneEnds[lane] = Math.min(update.endDay, rowEndDay);
+          lanes.set(update.slug, lane);
+        });
+      return lanes;
+    }
+
     private render() {
       if (!this.gridElement || !this.labelElement) return;
 
@@ -131,6 +204,19 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
       const firstWeekday = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
       const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const monthStartDay = Math.round(Date.UTC(year, month, 1) / DAY_IN_MS);
+      const monthEndDay = monthStartDay + daysInMonth - 1;
+      const multiDayUpdates = this.getMultiDayUpdates(monthStartDay, monthEndDay);
+      const singleDayUpdates = this.updates.filter((update) => !update.endDate);
+      const rowLanes = new Map<number, Map<string, number>>();
+      const getLane = (slug: string, row: number) => {
+        if (!rowLanes.has(row)) {
+          const rowStartDay = Math.max(monthStartDay, monthStartDay - firstWeekday + row * 7);
+          const rowEndDay = Math.min(monthEndDay, monthStartDay - firstWeekday + row * 7 + 6);
+          rowLanes.set(row, this.assignRowLanes(multiDayUpdates, rowStartDay, rowEndDay));
+        }
+        return rowLanes.get(row)?.get(slug) ?? 0;
+      };
 
       for (let index = 0; index < firstWeekday; index += 1) {
         const emptyCell = document.createElement('span');
@@ -142,7 +228,14 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
       for (let day = 1; day <= daysInMonth; day += 1) {
         const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const dayUpdates = this.updates.filter((update) => update.date === date);
+        const dayNumber = monthStartDay + day - 1;
+        const weekday = (firstWeekday + day - 1) % 7;
+        const row = Math.floor((firstWeekday + day - 1) / 7);
+        const daySingles = singleDayUpdates.filter((update) => update.date === date);
+        const daySpans = multiDayUpdates.filter(
+          (update) => update.startDay <= dayNumber && update.endDay >= dayNumber
+        );
+        const dayUpdates: CalendarUpdate[] = [...daySpans, ...daySingles];
 
         if (dayUpdates.length === 0) {
           const dayCell = document.createElement('span');
@@ -153,46 +246,99 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
           continue;
         }
 
-        const link = document.createElement('a');
+        // Same order as the /updates/ list: latest start date first, then title.
+        const pageOrder = [...dayUpdates].sort(
+          (a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title)
+        );
+        // Several updates starting on this day share a date anchor on /updates/. Otherwise link to
+        // the first of them in page order; the others are listed next to it.
         const destination =
-          dayUpdates.length === 1 ? dayUpdates[0].slug : `date-${dayUpdates[0].date}`;
-        const longDate = new Intl.DateTimeFormat('en-GB', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-          timeZone: 'UTC',
-        }).format(new Date(`${date}T00:00:00Z`));
+          dayUpdates.length === 1
+            ? dayUpdates[0].slug
+            : dayUpdates.every((update) => update.date === date)
+              ? `date-${date}`
+              : pageOrder[0].slug;
+        const longDate = longDateFormat.format(new Date(`${date}T00:00:00Z`));
         const activityLabel = dayUpdates.length === 1 ? 'update' : 'updates';
+        const descriptions = pageOrder.map((update) => {
+          const span = daySpans.find((item) => item.slug === update.slug);
+          if (!span) return update.title;
+          const range = formatUpdateDateRange(span.date, span.endDate, 'long');
+          const length = span.endDay - span.startDay + 1;
+          const position = dayNumber - span.startDay + 1;
+          return `${update.title}, ${range}, day ${position} of ${length}`;
+        });
 
+        const link = document.createElement('a');
         link.className = 'calendar-day calendar-day--marked';
         link.href = `/updates/#${destination}`;
         link.setAttribute('role', 'gridcell');
         link.setAttribute(
           'aria-label',
-          `${dayUpdates.length} ${activityLabel} on ${longDate}: ${dayUpdates
-            .map((update) => update.title)
-            .join('; ')}`
+          `${dayUpdates.length} ${activityLabel} on ${longDate}: ${descriptions.join('; ')}`
         );
 
         const number = document.createElement('span');
         number.textContent = String(day);
         link.append(number);
 
-        const markers = document.createElement('span');
-        markers.className = 'calendar-markers';
-        markers.setAttribute('aria-hidden', 'true');
-        [...new Set(dayUpdates.map((update) => update.category))].forEach((category) => {
-          const marker = document.createElement('span');
-          const colors = this.categoryColors[category];
-          marker.className = 'calendar-marker';
-          marker.title = category;
-          if (colors) {
-            marker.style.setProperty('--category-color', colors.color);
-            marker.style.setProperty('--category-color-dark', colors.darkColor);
+        if (daySpans.length > 0) {
+          link.classList.add('calendar-day--spanned');
+          const bars = document.createElement('span');
+          bars.className = 'calendar-bars';
+          bars.setAttribute('aria-hidden', 'true');
+
+          const spanLanes = daySpans.map((span) => ({
+            span,
+            lane: getLane(span.slug, row),
+          }));
+
+          spanLanes
+            .filter(({ lane }) => lane < MAX_VISIBLE_LANES)
+            .forEach(({ span, lane }) => {
+              const bar = document.createElement('span');
+              const isStart = dayNumber === span.startDay;
+              const isEnd = dayNumber === span.endDay;
+              bar.className = 'calendar-bar';
+              // Rounded ends only at the real start and end; flat ends where the bar continues
+              // on the next week row or in the next/previous month.
+              if (isStart) bar.classList.add('calendar-bar--start');
+              else if (weekday === 0 || day === 1) bar.classList.add('calendar-bar--cut-start');
+              if (isEnd) bar.classList.add('calendar-bar--end');
+              else if (weekday === 6 || day === daysInMonth) {
+                bar.classList.add('calendar-bar--cut-end');
+              }
+              bar.style.setProperty('--lane', String(lane));
+              bar.title = span.category;
+              this.applyCategoryColors(bar, span.category);
+              bars.append(bar);
+            });
+
+          const hiddenCount = spanLanes.filter(({ lane }) => lane >= MAX_VISIBLE_LANES).length;
+          if (hiddenCount > 0) {
+            const more = document.createElement('span');
+            more.className = 'calendar-more';
+            more.setAttribute('aria-hidden', 'true');
+            more.textContent = `+${hiddenCount}`;
+            link.append(more);
           }
-          markers.append(marker);
-        });
-        link.append(markers);
+          link.append(bars);
+        }
+
+        if (daySingles.length > 0) {
+          const markers = document.createElement('span');
+          markers.className = 'calendar-markers';
+          markers.setAttribute('aria-hidden', 'true');
+          [...new Set(daySingles.map((update) => update.category))].forEach((category) => {
+            const marker = document.createElement('span');
+            marker.className = 'calendar-marker';
+            marker.title = category;
+            this.applyCategoryColors(marker, category);
+            markers.append(marker);
+          });
+          link.append(markers);
+        }
+
         this.gridElement.append(link);
       }
     }
@@ -245,9 +391,10 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
   .calendar-weekdays,
   .calendar-grid {
+    --calendar-gap: 0.15rem;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.15rem;
+    gap: var(--calendar-gap);
   }
 
   .calendar-weekdays {
@@ -307,6 +454,76 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     background: var(--category-color-dark);
   }
 
+  /* Days covered by a multi-day update: the bar replaces the underline as the marker. */
+  :global(.calendar-day--spanned) {
+    border-bottom-color: transparent;
+    padding-bottom: 0.4rem;
+  }
+
+  /* Single-day markers move to the top when the day also carries bars. */
+  :global(.calendar-day--spanned .calendar-markers) {
+    top: 0.2rem;
+    bottom: auto;
+  }
+
+  :global(.calendar-bars) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /*
+   * Each covered day draws its piece of the bar. Pieces reach half the grid gap into the
+   * neighbouring cells, so consecutive days join into one continuous bar.
+   */
+  :global(.calendar-bar) {
+    --bar-height: 0.22rem;
+    --bar-step: 0.32rem;
+    --bar-overlap: calc(var(--calendar-gap) / -2);
+    position: absolute;
+    right: var(--bar-overlap);
+    bottom: calc(0.16rem + var(--lane, 0) * var(--bar-step));
+    left: var(--bar-overlap);
+    height: var(--bar-height);
+    background: var(--category-color);
+  }
+
+  :global(html.dark .calendar-bar) {
+    background: var(--category-color-dark);
+  }
+
+  /* Rounded ends only where the update really starts or ends. */
+  :global(.calendar-bar--start) {
+    left: 0.2rem;
+    border-top-left-radius: 9999px;
+    border-bottom-left-radius: 9999px;
+  }
+
+  :global(.calendar-bar--end) {
+    right: 0.2rem;
+    border-top-right-radius: 9999px;
+    border-bottom-right-radius: 9999px;
+  }
+
+  /* Flat ends where the update continues on another week row or in another month. */
+  :global(.calendar-bar--cut-start) {
+    left: 0;
+  }
+
+  :global(.calendar-bar--cut-end) {
+    right: 0;
+  }
+
+  :global(.calendar-more) {
+    position: absolute;
+    top: 0.12rem;
+    right: 0.15rem;
+    color: var(--color-text-muted);
+    font-size: 0.5rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
   .calendar-note {
     margin-top: 0.6rem;
     color: var(--color-text-muted);
@@ -326,6 +543,11 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
     :global(.calendar-day) {
       min-height: 2.35rem;
+    }
+
+    :global(.calendar-bar) {
+      --bar-height: 0.18rem;
+      --bar-step: 0.27rem;
     }
   }
 </style>
