@@ -8,7 +8,12 @@ import {
   type AcademicUpdate,
   type UpdateCategory,
 } from '@/data/updates';
-import { hasExactUpdateDate, sortUpdates } from '@/utils/updates';
+import {
+  getMonthlyUpdateCounts,
+  getUpdateActivityLevel,
+  hasExactUpdateDate,
+  sortUpdates,
+} from '@/utils/updates';
 
 interface MonthGroup {
   key: string;
@@ -53,6 +58,17 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
   monthGroup.updates.push(update);
   return years;
 }, []);
+
+const monthNames = Array.from({ length: 12 }, (_, index) =>
+  new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(2000, index, 1))
+  )
+);
+const countLabel = (count: number) =>
+  count === 0 ? 'no updates' : `${count} ${count === 1 ? 'update' : 'updates'}`;
+const years = yearGroups.map((group) => group.year);
+/** Past this many years the quick-jump becomes a <select>. */
+const useYearSelect = years.length > 6;
 ---
 
 <PageLayout
@@ -61,13 +77,36 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
   pageTitle="Updates"
   pageSubtitle="Academic, research, and professional activities, recorded as they happen."
 >
-  <section class="py-12 sm:py-16" aria-label="Updates archive">
+  <section class="updates-archive py-12 sm:py-16" aria-label="Updates archive">
     <div class="grid gap-12 lg:grid-cols-[15rem_1fr] lg:gap-16">
       <aside class="space-y-10 lg:sticky lg:top-28 lg:self-start">
+        <nav aria-label="Jump to year" data-year-jump class="hidden lg:block">
+          {
+            useYearSelect ? (
+              <label class="year-select-label">
+                <span>Jump to year</span>
+                <select data-year-select class="year-select">
+                  {years.map((year) => (
+                    <option value={year}>{year}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <ul class="year-jump-list">
+                {years.map((year) => (
+                  <li data-year-item={year}>
+                    <a href={`#updates-${year}`} class="year-jump-link" data-year-link={year}>
+                      {year}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </nav>
+
         <div>
-          <h2 class="font-serif text-2xl font-medium tracking-[-0.02em] text-ink">
-            Calendar
-          </h2>
+          <h2 class="font-serif text-2xl font-medium tracking-[-0.02em] text-ink">Calendar</h2>
           <p class="mt-2 text-xs leading-5 text-muted">
             Select a marked date to jump to its update.
           </p>
@@ -110,54 +149,122 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
       </aside>
 
       <div>
+        {/* On small screens the sidebar sits above the list, so the year jump sticks here. */}
+        <nav aria-label="Jump to year" data-year-jump class="year-jump-mobile lg:hidden">
+          {
+            useYearSelect ? (
+              <label class="year-select-label">
+                <span>Jump to year</span>
+                <select data-year-select class="year-select">
+                  {years.map((year) => (
+                    <option value={year}>{year}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <ul class="year-jump-list">
+                {years.map((year) => (
+                  <li data-year-item={year}>
+                    <a href={`#updates-${year}`} class="year-jump-link" data-year-link={year}>
+                      {year}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </nav>
+
         {
-          yearGroups.map((yearGroup) => (
-            <section
-              data-year-group
-              aria-labelledby={`updates-${yearGroup.year}`}
-              class="mb-14 last:mb-0"
-            >
-              <h2
-                id={`updates-${yearGroup.year}`}
-                class="border-b border-line-2 pb-4 font-serif text-4xl font-medium tracking-[-0.035em] text-ink sm:text-5xl"
+          yearGroups.map((yearGroup) => {
+            const counts = getMonthlyUpdateCounts(
+              yearGroup.months.flatMap((m) => m.updates),
+              yearGroup.year
+            );
+            return (
+              <section
+                data-year-group={yearGroup.year}
+                aria-labelledby={`updates-${yearGroup.year}`}
+                class="mb-14 last:mb-0"
               >
-                {yearGroup.year}
-              </h2>
-
-              {yearGroup.months.map((monthGroup) => (
-                <section
-                  data-month-group
-                  class="mt-9"
-                  aria-labelledby={`updates-${monthGroup.key}`}
-                >
-                  <h3
-                    id={`updates-${monthGroup.key}`}
-                    class="text-[0.72rem] font-bold uppercase tracking-[0.16em] text-muted"
+                <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line-2 pb-4">
+                  <h2
+                    id={`updates-${yearGroup.year}`}
+                    tabindex="-1"
+                    aria-label={`${yearGroup.year}, ${countLabel(counts.total)}`}
+                    class="updates-anchor font-serif text-4xl font-medium tracking-[-0.035em] text-ink sm:text-5xl"
                   >
-                    {monthGroup.label}
-                  </h3>
-                  <div class="mt-3 border-y border-line-2">
-                    {monthGroup.updates.map((update, index) => {
-                      const previousUpdate = monthGroup.updates[index - 1];
-                      const isFirstOnDate = previousUpdate?.date !== update.date;
-                      const hasMultipleOnDate = (exactDateCounts[update.date] ?? 0) > 1;
-                      const dateAnchorId =
-                        hasMultipleOnDate && isFirstOnDate ? `date-${update.date}` : undefined;
+                    {yearGroup.year}
 
+                    <span
+                      class="ml-1 align-middle font-sans text-base font-semibold tracking-normal text-muted"
+                      aria-hidden="true"
+                      data-year-count
+                    >
+                      ({counts.total})
+                    </span>
+                  </h2>
+
+                  <ol class="month-strip" aria-label={`Updates per month in ${yearGroup.year}`}>
+                    {counts.months.map((count, index) => {
+                      const key = `${yearGroup.year}-${String(index + 1).padStart(2, '0')}`;
+                      const label = `${monthNames[index]} ${yearGroup.year}, ${countLabel(count)}`;
                       return (
-                        <UpdateEntry
-                          update={update}
-                          showLinks
-                          headingLevel="h4"
-                          dateAnchorId={dateAnchorId}
-                        />
+                        <li>
+                          <a
+                            class="month-chip"
+                            data-month-chip={key}
+                            data-level={getUpdateActivityLevel(count)}
+                            href={count > 0 ? `#updates-${key}` : undefined}
+                            title={label}
+                          >
+                            <span aria-hidden="true">{monthNames[index].charAt(0)}</span>
+                            <span class="sr-only" data-month-chip-label>
+                              {label}
+                            </span>
+                          </a>
+                        </li>
                       );
                     })}
-                  </div>
-                </section>
-              ))}
-            </section>
-          ))
+                  </ol>
+                </div>
+
+                {yearGroup.months.map((monthGroup) => (
+                  <section
+                    data-month-group
+                    class="mt-9"
+                    aria-labelledby={`updates-${monthGroup.key}`}
+                  >
+                    <h3
+                      id={`updates-${monthGroup.key}`}
+                      tabindex="-1"
+                      class="updates-anchor text-[0.72rem] font-bold uppercase tracking-[0.16em] text-muted"
+                    >
+                      {monthGroup.label}
+                    </h3>
+                    <div class="mt-3 border-y border-line-2">
+                      {monthGroup.updates.map((update, index) => {
+                        const previousUpdate = monthGroup.updates[index - 1];
+                        const isFirstOnDate = previousUpdate?.date !== update.date;
+                        const hasMultipleOnDate = (exactDateCounts[update.date] ?? 0) > 1;
+                        const dateAnchorId =
+                          hasMultipleOnDate && isFirstOnDate ? `date-${update.date}` : undefined;
+
+                        return (
+                          <UpdateEntry
+                            update={update}
+                            showLinks
+                            headingLevel="h4"
+                            dateAnchorId={dateAnchorId}
+                          />
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+              </section>
+            );
+          })
         }
       </div>
     </div>
@@ -165,6 +272,159 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
 </PageLayout>
 
 <script>
+  import { getMonthlyUpdateCounts, getUpdateActivityLevel } from '@/utils/updates';
+
+  interface CalendarElement extends HTMLElement {
+    readonly currentMonth?: string;
+    showMonth?: (month: string) => void;
+    showYear?: (year: string) => void;
+  }
+
+  const monthNames = Array.from({ length: 12 }, (_, index) =>
+    new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(2000, index, 1))
+    )
+  );
+  const countLabel = (count: number) =>
+    count === 0 ? 'no updates' : `${count} ${count === 1 ? 'update' : 'updates'}`;
+  const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const getCalendar = () => document.querySelector<CalendarElement>('updates-calendar');
+
+  /** Year counts and month chips follow the entries that are currently shown by the filter. */
+  function updateYearSummaries() {
+    document.querySelectorAll<HTMLElement>('[data-year-group]').forEach((yearGroup) => {
+      const year = yearGroup.dataset.yearGroup ?? '';
+      const visibleDates = [
+        ...yearGroup.querySelectorAll<HTMLElement>('[data-update-entry]:not([hidden])'),
+      ].map((entry) => ({ date: entry.dataset.updateDate ?? '' }));
+      const counts = getMonthlyUpdateCounts(visibleDates, year);
+
+      const count = yearGroup.querySelector('[data-year-count]');
+      if (count) count.textContent = `(${counts.total})`;
+      // The heading's accessible name reads "2026, 9 updates" rather than "2026 (9)".
+      yearGroup
+        .querySelector(`#updates-${year}`)
+        ?.setAttribute('aria-label', `${year}, ${countLabel(counts.total)}`);
+
+      yearGroup.querySelectorAll<HTMLAnchorElement>('[data-month-chip]').forEach((chip) => {
+        const key = chip.dataset.monthChip ?? '';
+        const monthIndex = Number(key.slice(5, 7)) - 1;
+        const monthCount = counts.months[monthIndex] ?? 0;
+        const label = `${monthNames[monthIndex]} ${year}, ${countLabel(monthCount)}`;
+        chip.dataset.level = String(getUpdateActivityLevel(monthCount));
+        chip.title = label;
+        const chipText = chip.querySelector('[data-month-chip-label]');
+        if (chipText) chipText.textContent = label;
+        // Without href the chip is not a link and not focusable.
+        if (monthCount > 0) chip.setAttribute('href', `#updates-${key}`);
+        else chip.removeAttribute('href');
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-year-item]').forEach((item) => {
+      const group = document.querySelector<HTMLElement>(
+        `[data-year-group="${item.dataset.yearItem}"]`
+      );
+      item.hidden = Boolean(group?.hidden);
+    });
+    document.querySelectorAll<HTMLOptionElement>('[data-year-select] option').forEach((option) => {
+      const group = document.querySelector<HTMLElement>(`[data-year-group="${option.value}"]`);
+      option.hidden = Boolean(group?.hidden);
+      option.disabled = Boolean(group?.hidden);
+    });
+  }
+
+  /** Scrolls to a year or month heading (scroll-margin keeps it clear of the sticky header). */
+  function jumpTo(id: string) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    target.focus({ preventScroll: true });
+    // replaceState does not fire hashchange, so the active filter is kept.
+    history.replaceState(history.state, '', `#${id}`);
+  }
+
+  function markCalendarMonth(month: string | undefined) {
+    document.querySelectorAll<HTMLElement>('[data-month-chip]').forEach((chip) => {
+      chip.classList.toggle('is-calendar-month', chip.dataset.monthChip === month);
+    });
+  }
+
+  let spyFrame = 0;
+  function markYearInView() {
+    cancelAnimationFrame(spyFrame);
+    spyFrame = requestAnimationFrame(() => {
+      const groups = [...document.querySelectorAll<HTMLElement>('[data-year-group]:not([hidden])')];
+      if (groups.length === 0) return;
+      const offset =
+        parseFloat(getComputedStyle(groups[0].querySelector('h2') ?? groups[0]).scrollMarginTop) ||
+        96;
+      const current =
+        [...groups].reverse().find((group) => group.getBoundingClientRect().top <= offset + 8) ??
+        groups[0];
+      const year = current.dataset.yearGroup ?? '';
+
+      document.querySelectorAll<HTMLElement>('[data-year-link]').forEach((link) => {
+        if (link.dataset.yearLink === year) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+      document.querySelectorAll<HTMLSelectElement>('[data-year-select]').forEach((select) => {
+        if (document.activeElement !== select) select.value = year;
+      });
+    });
+  }
+
+  function initialiseUpdateNavigation() {
+    const archive = document.querySelector<HTMLElement>('.updates-archive');
+    if (!archive || archive.dataset.navigationReady === 'true') return;
+    archive.dataset.navigationReady = 'true';
+
+    const jumpToYear = (year: string) => {
+      // Update the calendar first: on small screens it sits above the list, and a change in its
+      // height during a smooth scroll would leave the heading under the sticky header.
+      getCalendar()?.showYear?.(year);
+      jumpTo(`updates-${year}`);
+    };
+
+    document.querySelectorAll<HTMLAnchorElement>('[data-month-chip]').forEach((chip) => {
+      chip.addEventListener('click', (event) => {
+        if (!chip.hasAttribute('href')) return;
+        event.preventDefault();
+        const month = chip.dataset.monthChip ?? '';
+        getCalendar()?.showMonth?.(month);
+        jumpTo(`updates-${month}`);
+      });
+    });
+
+    document.querySelectorAll<HTMLAnchorElement>('[data-year-link]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        jumpToYear(link.dataset.yearLink ?? '');
+      });
+    });
+
+    document.querySelectorAll<HTMLSelectElement>('[data-year-select]').forEach((select) => {
+      select.addEventListener('change', () => jumpToYear(select.value));
+    });
+
+    document.addEventListener('calendar-monthchange', (event) => {
+      markCalendarMonth((event as CustomEvent<{ month: string }>).detail.month);
+    });
+    // The calendar element may be defined after this script runs.
+    customElements.whenDefined('updates-calendar').then(() => {
+      const calendar = getCalendar();
+      // A direct link to a year or month heading also moves the calendar there.
+      const hashMatch = /^#updates-(\d{4})(?:-(\d{2}))?$/.exec(window.location.hash);
+      if (hashMatch?.[2]) calendar?.showMonth?.(`${hashMatch[1]}-${hashMatch[2]}`);
+      else if (hashMatch) calendar?.showYear?.(hashMatch[1]);
+      markCalendarMonth(calendar?.currentMonth);
+    });
+
+    window.addEventListener('scroll', markYearInView, { passive: true });
+    window.addEventListener('resize', markYearInView, { passive: true });
+    markYearInView();
+  }
+
   function initialiseUpdateFilters() {
     document.querySelectorAll<HTMLElement>('[data-update-filters]').forEach((filterRoot) => {
       if (filterRoot.dataset.ready === 'true') return;
@@ -188,6 +448,9 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
         buttons.forEach((button) => {
           button.setAttribute('aria-pressed', String(button.dataset.filter === category));
         });
+
+        updateYearSummaries();
+        markYearInView();
 
         if (status && announce) {
           const visibleCount = entries.filter((entry) => !entry.hidden).length;
@@ -219,8 +482,13 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
     });
   }
 
-  initialiseUpdateFilters();
-  document.addEventListener('astro:page-load', initialiseUpdateFilters);
+  function initialiseUpdatesPage() {
+    initialiseUpdateFilters();
+    initialiseUpdateNavigation();
+  }
+
+  initialiseUpdatesPage();
+  document.addEventListener('astro:page-load', initialiseUpdatesPage);
 </script>
 
 <style>
@@ -265,6 +533,170 @@ const yearGroups = sortedUpdates.reduce<YearGroup[]>((years, update) => {
 
   :global(html.dark) .filter-marker {
     background: var(--category-color-dark);
+  }
+
+  /* Year and month headings clear the sticky header (and, on small screens, the year bar). */
+  .updates-archive {
+    --updates-scroll-offset: 8.75rem;
+  }
+
+  @media (min-width: 1024px) {
+    .updates-archive {
+      --updates-scroll-offset: 6rem;
+    }
+  }
+
+  .updates-anchor {
+    scroll-margin-top: var(--updates-scroll-offset);
+  }
+
+  .updates-anchor:focus {
+    outline: none;
+  }
+
+  .updates-anchor:focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 4px;
+  }
+
+  /* Year quick-jump */
+  .year-jump-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .year-jump-list li[hidden] {
+    display: none;
+  }
+
+  .year-jump-link {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    border: 1px solid rgb(var(--rgb-line));
+    border-radius: 9999px;
+    padding: 0.2rem 0.8rem;
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    transition:
+      border-color 160ms ease,
+      color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .year-jump-link:hover {
+    border-color: rgb(var(--rgb-line-active));
+    color: var(--color-text);
+  }
+
+  .year-jump-link[aria-current='true'] {
+    border-color: rgb(var(--rgb-accent-solid));
+    background: rgb(var(--rgb-accent-solid));
+    color: rgb(var(--rgb-paper));
+  }
+
+  :global(html.dark) .year-jump-link[aria-current='true'] {
+    color: rgb(var(--rgb-ink));
+  }
+
+  .year-select-label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .year-select {
+    min-height: 2rem;
+    border: 1px solid rgb(var(--rgb-line));
+    border-radius: 0.4rem;
+    background: rgb(var(--rgb-surface));
+    padding: 0.2rem 0.5rem;
+    color: var(--color-text);
+  }
+
+  /* Small screens: the year jump sticks under the site header while reading the list. */
+  .year-jump-mobile {
+    position: sticky;
+    top: 4.5rem;
+    z-index: 30;
+    margin: 0 -1.25rem 1.5rem;
+    border-bottom: 1px solid var(--veil-line);
+    background: rgb(var(--rgb-paper) / 0.92);
+    padding: 0.55rem 1.25rem;
+    backdrop-filter: blur(16px);
+  }
+
+  @media (min-width: 640px) {
+    .year-jump-mobile {
+      margin-inline: -2rem;
+      padding-inline: 2rem;
+    }
+  }
+
+  /* Month activity strip next to each year heading */
+  .month-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding-bottom: 0.3rem;
+  }
+
+  .month-chip {
+    display: inline-grid;
+    width: 1.35rem;
+    height: 1.35rem;
+    place-items: center;
+    border-radius: 0.3rem;
+    background: rgb(var(--rgb-activity-0));
+    color: rgb(var(--rgb-on-activity-0));
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    transition:
+      transform 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .month-chip[href] {
+    cursor: pointer;
+  }
+
+  .month-chip[href]:hover {
+    transform: translateY(-1px);
+  }
+
+  .month-chip[data-level='1'] {
+    background: rgb(var(--rgb-activity-1));
+    color: rgb(var(--rgb-on-activity-1));
+  }
+
+  .month-chip[data-level='2'] {
+    background: rgb(var(--rgb-activity-2));
+    color: rgb(var(--rgb-on-activity-2));
+  }
+
+  .month-chip[data-level='3'] {
+    background: rgb(var(--rgb-activity-3));
+    color: rgb(var(--rgb-on-activity-3));
+  }
+
+  .month-chip[data-level='4'] {
+    background: rgb(var(--rgb-activity-4));
+    color: rgb(var(--rgb-on-activity-4));
+  }
+
+  /* Month shown in the calendar: a ring, not a fill change. */
+  .month-chip.is-calendar-month {
+    box-shadow:
+      0 0 0 1.5px rgb(var(--rgb-paper)),
+      0 0 0 3px rgb(var(--rgb-ink));
   }
 
   [data-year-group][hidden],

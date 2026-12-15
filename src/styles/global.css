@@ -43,6 +43,22 @@
     --rgb-accent-solid-hover: 20 38 91;
     --veil-surface: rgb(250 249 245 / 0.6);
 
+    /*
+     * Update activity scale for the month chips on /updates/: 0 is a faint neutral surface,
+     * 1–4 step towards the accent. --rgb-on-activity-* is the letter colour for each level
+     * (at least 4.5:1 against its fill).
+     */
+    --rgb-activity-0: 232 230 223;
+    --rgb-activity-1: 207 216 240;
+    --rgb-activity-2: 148 168 222;
+    --rgb-activity-3: 72 99 176;
+    --rgb-activity-4: 30 58 138;
+    --rgb-on-activity-0: 95 100 112;
+    --rgb-on-activity-1: 23 32 51;
+    --rgb-on-activity-2: 23 32 51;
+    --rgb-on-activity-3: 255 255 255;
+    --rgb-on-activity-4: 255 255 255;
+
     /* Borders */
     --rgb-line: 216 214 207;
     --rgb-line-2: 200 198 191;
@@ -130,6 +146,17 @@
     --rgb-accent-solid: 54 89 182;
     --rgb-accent-solid-hover: 71 107 208;
     --veil-surface: rgb(18 26 41 / 0.68);
+
+    --rgb-activity-0: 30 40 58;
+    --rgb-activity-1: 41 58 102;
+    --rgb-activity-2: 62 88 165;
+    --rgb-activity-3: 104 132 225;
+    --rgb-activity-4: 160 182 255;
+    --rgb-on-activity-0: 146 157 172;
+    --rgb-on-activity-1: 232 237 246;
+    --rgb-on-activity-2: 232 237 246;
+    --rgb-on-activity-3: 12 17 27;
+    --rgb-on-activity-4: 12 17 27;
 
     --rgb-line: 42 52 69;
     --rgb-line-2: 42 52 69;

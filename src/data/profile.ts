@@ -27,5 +27,5 @@ My broader interests span IoT and critical-infrastructure security, machine lear
 Outside research, I enjoy spending time in nature, hiking, and mountains.`,
   prospectiveStudents:
     'I enjoy mentoring students interested in cybersecurity, particularly in automotive, autonomous, and cyber-physical systems. If you would like to discuss a thesis, research project, or possible collaboration in these areas, feel free to get in touch.',
-  cv: '/cv.pdf',
+  cv: '/CV_AlvaroDeCastro.pdf',
 };

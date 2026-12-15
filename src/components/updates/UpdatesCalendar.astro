@@ -1,6 +1,6 @@
 ---
 import { updateCategoryMeta, type AcademicUpdate } from '@/data/updates';
-import { getInitialCalendarMonth, hasExactUpdateDate } from '@/utils/updates';
+import { getInitialCalendarMonth } from '@/utils/updates';
 
 interface Props {
   updates: AcademicUpdate[];
@@ -8,9 +8,10 @@ interface Props {
 }
 
 const { updates, label = 'Academic updates calendar' } = Astro.props;
+// Day-precise updates are marked in the grid; month-precise ones appear only in the legend.
 const calendarUpdates = updates
-  .filter((update) => hasExactUpdateDate(update.date))
-  .map(({ date, slug, title, category }) => ({ date, slug, title, category }));
+  .filter((update) => /^\d{4}-\d{2}/.test(update.date))
+  .map(({ date, endDate, slug, title, category }) => ({ date, endDate, slug, title, category }));
 const initialMonth = getInitialCalendarMonth(updates);
 const categoryColors = Object.fromEntries(
   Object.entries(updateCategoryMeta).map(([category, meta]) => [
@@ -41,13 +42,22 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     >
   </div>
   <div data-calendar-grid class="calendar-grid" role="grid"></div>
-  <p class="calendar-note">Only updates with a verified day are marked.</p>
+  <div class="calendar-legend" data-calendar-legend></div>
+  <div class="calendar-tooltip" data-calendar-tooltip aria-hidden="true" hidden></div>
   <script type="application/json" data-calendar-data set:html={calendarData} />
 </updates-calendar>
 
 <script>
+  import {
+    formatUpdateDateRange,
+    formatUpdateDateShort,
+    getMonthlyUpdateCounts,
+    hasExactUpdateDate,
+  } from '@/utils/updates';
+
   interface CalendarUpdate {
     date: string;
+    endDate?: string;
     slug: string;
     title: string;
     category: string;
@@ -63,6 +73,28 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     categoryColors: Record<string, CategoryColors>;
   }
 
+  interface MultiDayUpdate extends CalendarUpdate {
+    endDate: string;
+    startDay: number;
+    endDay: number;
+  }
+
+  /** Lanes shown as bars; further overlapping multi-day updates are summarised as "+N". */
+  const MAX_VISIBLE_LANES = 2;
+  const DAY_IN_MS = 86_400_000;
+
+  const toDayNumber = (value: string) => {
+    const [year, month, day] = value.split('-').map(Number);
+    return Math.round(Date.UTC(year, month - 1, day) / DAY_IN_MS);
+  };
+
+  const longDateFormat = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
   class AcademicUpdatesCalendar extends HTMLElement {
     private month = new Date();
     private updates: CalendarUpdate[] = [];
@@ -71,6 +103,32 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     private gridElement: HTMLElement | null = null;
     private previousButton: HTMLButtonElement | null = null;
     private nextButton: HTMLButtonElement | null = null;
+    private legendElement: HTMLElement | null = null;
+    private tooltipElement: HTMLElement | null = null;
+    private tooltipCell: HTMLElement | null = null;
+    private hideTooltipTimer = 0;
+    /** Updates shown on each marked day of the current month, in date order. */
+    private cellUpdates = new WeakMap<HTMLElement, CalendarUpdate[]>();
+
+    /** The displayed month as YYYY-MM. */
+    get currentMonth(): string {
+      return `${this.month.getUTCFullYear()}-${String(this.month.getUTCMonth() + 1).padStart(2, '0')}`;
+    }
+
+    /** Shows a month given as YYYY-MM. */
+    showMonth(value: string) {
+      const [year, month] = value.split('-').map(Number);
+      if (!year || !month) return;
+      this.month = new Date(Date.UTC(year, month - 1, 1));
+      this.render();
+    }
+
+    /** Shows the latest month of a year that has updates, if any. */
+    showYear(year: string) {
+      const { months } = getMonthlyUpdateCounts(this.updates, year);
+      const latest = months.findLastIndex((count) => count > 0);
+      if (latest >= 0) this.showMonth(`${year}-${String(latest + 1).padStart(2, '0')}`);
+    }
 
     connectedCallback() {
       if (this.dataset.ready === 'true') return;
@@ -88,9 +146,13 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
       this.gridElement = this.querySelector('[data-calendar-grid]');
       this.previousButton = this.querySelector('[data-calendar-previous]');
       this.nextButton = this.querySelector('[data-calendar-next]');
+      this.legendElement = this.querySelector('[data-calendar-legend]');
+      this.tooltipElement = this.querySelector('[data-calendar-tooltip]');
 
       this.previousButton?.addEventListener('click', () => this.changeMonth(-1));
       this.nextButton?.addEventListener('click', () => this.changeMonth(1));
+      this.bindHoverHandlers();
+      window.addEventListener('scroll', () => this.positionTooltip(), { passive: true });
       this.dataset.ready = 'true';
       this.render();
     }
@@ -100,6 +162,242 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
         Date.UTC(this.month.getUTCFullYear(), this.month.getUTCMonth() + offset, 1)
       );
       this.render();
+    }
+
+    private getMarkedCell(target: EventTarget | null): HTMLElement | null {
+      return target instanceof Element
+        ? target.closest<HTMLElement>('.calendar-day--marked')
+        : null;
+    }
+
+    private getLegendRow(target: EventTarget | null): HTMLElement | null {
+      return target instanceof Element ? target.closest<HTMLElement>('[data-legend-slug]') : null;
+    }
+
+    /** Links days and legend rows that show the same update. */
+    private setLinkedHighlight(slugs: string[]) {
+      this.querySelectorAll('.is-linked').forEach((element) =>
+        element.classList.remove('is-linked')
+      );
+      slugs.forEach((slug) => {
+        this.querySelectorAll(
+          `[data-slugs~="${CSS.escape(slug)}"], [data-legend-slug="${CSS.escape(slug)}"]`
+        ).forEach((element) => element.classList.add('is-linked'));
+      });
+    }
+
+    private bindHoverHandlers() {
+      const enterCell = (event: Event) => {
+        const cell = this.getMarkedCell(event.target);
+        if (cell) {
+          this.showTooltip(cell);
+          this.setLinkedHighlight((cell.dataset.slugs ?? '').split(' ').filter(Boolean));
+          return;
+        }
+        const row = this.getLegendRow(event.target);
+        if (row) this.setLinkedHighlight([row.dataset.legendSlug ?? '']);
+      };
+      const leave = (event: Event) => {
+        const related = (event as MouseEvent | FocusEvent).relatedTarget;
+        const from = this.getMarkedCell(event.target) ?? this.getLegendRow(event.target);
+        if (!from || (related instanceof Node && from.contains(related))) return;
+        if (related instanceof Node && this.tooltipElement?.contains(related)) return;
+        this.scheduleHideTooltip();
+        this.setLinkedHighlight([]);
+      };
+
+      this.addEventListener('mouseover', enterCell);
+      this.addEventListener('focusin', enterCell);
+      this.addEventListener('mouseout', leave);
+      this.addEventListener('focusout', leave);
+      this.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') this.hideTooltip();
+      });
+      // The tooltip can be hovered, so it stays while the pointer moves onto it.
+      this.tooltipElement?.addEventListener('mouseenter', () =>
+        window.clearTimeout(this.hideTooltipTimer)
+      );
+      this.tooltipElement?.addEventListener('mouseleave', () => {
+        this.scheduleHideTooltip();
+        this.setLinkedHighlight([]);
+      });
+    }
+
+    private scheduleHideTooltip() {
+      window.clearTimeout(this.hideTooltipTimer);
+      this.hideTooltipTimer = window.setTimeout(() => this.hideTooltip(), 120);
+    }
+
+    private hideTooltip() {
+      window.clearTimeout(this.hideTooltipTimer);
+      if (this.tooltipElement) this.tooltipElement.hidden = true;
+      this.tooltipCell = null;
+    }
+
+    private showTooltip(cell: HTMLElement) {
+      const tooltip = this.tooltipElement;
+      const updates = this.cellUpdates.get(cell);
+      if (!tooltip || !updates || updates.length === 0) return;
+      window.clearTimeout(this.hideTooltipTimer);
+
+      if (this.tooltipCell !== cell) {
+        tooltip.replaceChildren(
+          ...updates.map((update) => {
+            const row = document.createElement('span');
+            row.className = 'calendar-tooltip__row';
+            const marker = document.createElement('span');
+            marker.className = update.endDate
+              ? 'calendar-swatch calendar-swatch--range'
+              : 'calendar-swatch';
+            this.applyCategoryColors(marker, update.category);
+            const text = document.createElement('span');
+            const title = document.createElement('span');
+            title.className = 'calendar-tooltip__title';
+            title.textContent = update.title;
+            text.append(title);
+            if (update.endDate) {
+              const range = document.createElement('span');
+              range.className = 'calendar-tooltip__range';
+              range.textContent = formatUpdateDateRange(update.date, update.endDate);
+              text.append(range);
+            }
+            row.append(marker, text);
+            return row;
+          })
+        );
+        this.tooltipCell = cell;
+      }
+
+      tooltip.hidden = false;
+      this.positionTooltip();
+      // Focus scrolls the day into view after focus events fire, so place it again next frame.
+      requestAnimationFrame(() => this.positionTooltip());
+    }
+
+    private positionTooltip() {
+      const tooltip = this.tooltipElement;
+      const cell = this.tooltipCell;
+      if (!tooltip || !cell || tooltip.hidden) return;
+      const host = this.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      const tipRect = tooltip.getBoundingClientRect();
+      const gap = 6;
+      const headerHeight =
+        document.querySelector<HTMLElement>('[data-site-header]')?.getBoundingClientRect().bottom ??
+        0;
+      const left = Math.min(
+        Math.max(cellRect.left + cellRect.width / 2 - tipRect.width / 2 - host.left, 0),
+        Math.max(host.width - tipRect.width, 0)
+      );
+      // Above the day when there is room below the sticky header, otherwise below it.
+      const fitsAbove = cellRect.top - tipRect.height - gap >= headerHeight;
+      const top = fitsAbove
+        ? cellRect.top - host.top - tipRect.height - gap
+        : cellRect.bottom - host.top + gap;
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+
+    private renderLegend(monthKey: string, monthStartDay: number, monthEndDay: number) {
+      if (!this.legendElement) return;
+      const monthUpdates = this.updates
+        .filter((update) => {
+          if (update.endDate) {
+            return (
+              toDayNumber(update.date) <= monthEndDay &&
+              toDayNumber(update.endDate) >= monthStartDay
+            );
+          }
+          return update.date.slice(0, 7) === monthKey;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+
+      if (monthUpdates.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'calendar-legend__empty';
+        empty.textContent = 'No updates this month.';
+        this.legendElement.replaceChildren(empty);
+        return;
+      }
+
+      const list = document.createElement('ul');
+      list.className = 'calendar-legend__list';
+      list.setAttribute('aria-label', `Updates in ${this.labelElement?.textContent ?? monthKey}`);
+      monthUpdates.forEach((update) => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'calendar-legend__row';
+        link.href = `/updates/#${update.slug}`;
+        link.dataset.legendSlug = update.slug;
+        link.title = update.endDate
+          ? `${update.title} (${formatUpdateDateRange(update.date, update.endDate)})`
+          : update.title;
+
+        const marker = document.createElement('span');
+        marker.className = update.endDate
+          ? 'calendar-swatch calendar-swatch--range'
+          : 'calendar-swatch';
+        marker.setAttribute('aria-hidden', 'true');
+        this.applyCategoryColors(marker, update.category);
+
+        const date = document.createElement('span');
+        date.className = 'calendar-legend__date';
+        date.textContent = formatUpdateDateShort(update.date, update.endDate);
+
+        const title = document.createElement('span');
+        title.className = 'calendar-legend__title';
+        title.textContent = update.title;
+
+        link.append(marker, date, title);
+        item.append(link);
+        list.append(item);
+      });
+      this.legendElement.replaceChildren(list);
+    }
+
+    private applyCategoryColors(element: HTMLElement, category: string) {
+      const colors = this.categoryColors[category];
+      if (!colors) return;
+      element.style.setProperty('--category-color', colors.color);
+      element.style.setProperty('--category-color-dark', colors.darkColor);
+    }
+
+    /** Multi-day updates overlapping the displayed month, earliest and longest first. */
+    private getMultiDayUpdates(monthStartDay: number, monthEndDay: number): MultiDayUpdate[] {
+      return this.updates
+        .filter((update): update is CalendarUpdate & { endDate: string } => Boolean(update.endDate))
+        .map((update) => ({
+          ...update,
+          startDay: toDayNumber(update.date),
+          endDay: toDayNumber(update.endDate),
+        }))
+        .filter((update) => update.startDay <= monthEndDay && update.endDay >= monthStartDay)
+        .sort(
+          (a, b) => a.startDay - b.startDay || b.endDay - a.endDay || a.title.localeCompare(b.title)
+        );
+    }
+
+    /**
+     * Assigns each multi-day update a lane within one week row: the lowest lane free for its whole
+     * segment in that row (interval partitioning), so bars never overlap.
+     */
+    private assignRowLanes(
+      updates: MultiDayUpdate[],
+      rowStartDay: number,
+      rowEndDay: number
+    ): Map<string, number> {
+      const lanes = new Map<string, number>();
+      const laneEnds: number[] = [];
+      updates
+        .filter((update) => update.startDay <= rowEndDay && update.endDay >= rowStartDay)
+        .forEach((update) => {
+          const segmentStart = Math.max(update.startDay, rowStartDay);
+          let lane = laneEnds.findIndex((laneEnd) => laneEnd < segmentStart);
+          if (lane === -1) lane = laneEnds.length;
+          laneEnds[lane] = Math.min(update.endDay, rowEndDay);
+          lanes.set(update.slug, lane);
+        });
+      return lanes;
     }
 
     private render() {
@@ -131,6 +429,22 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
       const firstWeekday = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
       const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const monthStartDay = Math.round(Date.UTC(year, month, 1) / DAY_IN_MS);
+      const monthEndDay = monthStartDay + daysInMonth - 1;
+      const multiDayUpdates = this.getMultiDayUpdates(monthStartDay, monthEndDay);
+      const singleDayUpdates = this.updates.filter(
+        (update) => !update.endDate && hasExactUpdateDate(update.date)
+      );
+      this.hideTooltip();
+      const rowLanes = new Map<number, Map<string, number>>();
+      const getLane = (slug: string, row: number) => {
+        if (!rowLanes.has(row)) {
+          const rowStartDay = Math.max(monthStartDay, monthStartDay - firstWeekday + row * 7);
+          const rowEndDay = Math.min(monthEndDay, monthStartDay - firstWeekday + row * 7 + 6);
+          rowLanes.set(row, this.assignRowLanes(multiDayUpdates, rowStartDay, rowEndDay));
+        }
+        return rowLanes.get(row)?.get(slug) ?? 0;
+      };
 
       for (let index = 0; index < firstWeekday; index += 1) {
         const emptyCell = document.createElement('span');
@@ -142,7 +456,14 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
       for (let day = 1; day <= daysInMonth; day += 1) {
         const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const dayUpdates = this.updates.filter((update) => update.date === date);
+        const dayNumber = monthStartDay + day - 1;
+        const weekday = (firstWeekday + day - 1) % 7;
+        const row = Math.floor((firstWeekday + day - 1) / 7);
+        const daySingles = singleDayUpdates.filter((update) => update.date === date);
+        const daySpans = multiDayUpdates.filter(
+          (update) => update.startDay <= dayNumber && update.endDay >= dayNumber
+        );
+        const dayUpdates: CalendarUpdate[] = [...daySpans, ...daySingles];
 
         if (dayUpdates.length === 0) {
           const dayCell = document.createElement('span');
@@ -153,48 +474,112 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
           continue;
         }
 
-        const link = document.createElement('a');
+        // Same order as the /updates/ list: latest start date first, then title.
+        const pageOrder = [...dayUpdates].sort(
+          (a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title)
+        );
+        // Several updates starting on this day share a date anchor on /updates/. Otherwise link to
+        // the first of them in page order; the others are listed next to it.
         const destination =
-          dayUpdates.length === 1 ? dayUpdates[0].slug : `date-${dayUpdates[0].date}`;
-        const longDate = new Intl.DateTimeFormat('en-GB', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-          timeZone: 'UTC',
-        }).format(new Date(`${date}T00:00:00Z`));
+          dayUpdates.length === 1
+            ? dayUpdates[0].slug
+            : dayUpdates.every((update) => update.date === date)
+              ? `date-${date}`
+              : pageOrder[0].slug;
+        const longDate = longDateFormat.format(new Date(`${date}T00:00:00Z`));
         const activityLabel = dayUpdates.length === 1 ? 'update' : 'updates';
+        const descriptions = pageOrder.map((update) => {
+          const span = daySpans.find((item) => item.slug === update.slug);
+          if (!span) return update.title;
+          const range = formatUpdateDateRange(span.date, span.endDate, 'long');
+          const length = span.endDay - span.startDay + 1;
+          const position = dayNumber - span.startDay + 1;
+          return `${update.title}, ${range}, day ${position} of ${length}`;
+        });
 
+        const link = document.createElement('a');
         link.className = 'calendar-day calendar-day--marked';
         link.href = `/updates/#${destination}`;
+        link.dataset.slugs = dayUpdates.map((update) => update.slug).join(' ');
+        this.cellUpdates.set(
+          link,
+          [...dayUpdates].sort(
+            (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)
+          )
+        );
         link.setAttribute('role', 'gridcell');
         link.setAttribute(
           'aria-label',
-          `${dayUpdates.length} ${activityLabel} on ${longDate}: ${dayUpdates
-            .map((update) => update.title)
-            .join('; ')}`
+          `${dayUpdates.length} ${activityLabel} on ${longDate}: ${descriptions.join('; ')}`
         );
 
         const number = document.createElement('span');
         number.textContent = String(day);
         link.append(number);
 
-        const markers = document.createElement('span');
-        markers.className = 'calendar-markers';
-        markers.setAttribute('aria-hidden', 'true');
-        [...new Set(dayUpdates.map((update) => update.category))].forEach((category) => {
-          const marker = document.createElement('span');
-          const colors = this.categoryColors[category];
-          marker.className = 'calendar-marker';
-          marker.title = category;
-          if (colors) {
-            marker.style.setProperty('--category-color', colors.color);
-            marker.style.setProperty('--category-color-dark', colors.darkColor);
+        if (daySpans.length > 0) {
+          link.classList.add('calendar-day--spanned');
+          const bars = document.createElement('span');
+          bars.className = 'calendar-bars';
+          bars.setAttribute('aria-hidden', 'true');
+
+          const spanLanes = daySpans.map((span) => ({
+            span,
+            lane: getLane(span.slug, row),
+          }));
+
+          spanLanes
+            .filter(({ lane }) => lane < MAX_VISIBLE_LANES)
+            .forEach(({ span, lane }) => {
+              const bar = document.createElement('span');
+              const isStart = dayNumber === span.startDay;
+              const isEnd = dayNumber === span.endDay;
+              bar.className = 'calendar-bar';
+              // Rounded ends only at the real start and end; flat ends where the bar continues
+              // on the next week row or in the next/previous month.
+              if (isStart) bar.classList.add('calendar-bar--start');
+              else if (weekday === 0 || day === 1) bar.classList.add('calendar-bar--cut-start');
+              if (isEnd) bar.classList.add('calendar-bar--end');
+              else if (weekday === 6 || day === daysInMonth) {
+                bar.classList.add('calendar-bar--cut-end');
+              }
+              bar.style.setProperty('--lane', String(lane));
+              this.applyCategoryColors(bar, span.category);
+              bars.append(bar);
+            });
+
+          const hiddenCount = spanLanes.filter(({ lane }) => lane >= MAX_VISIBLE_LANES).length;
+          if (hiddenCount > 0) {
+            const more = document.createElement('span');
+            more.className = 'calendar-more';
+            more.setAttribute('aria-hidden', 'true');
+            more.textContent = `+${hiddenCount}`;
+            link.append(more);
           }
-          markers.append(marker);
-        });
-        link.append(markers);
+          link.append(bars);
+        }
+
+        if (daySingles.length > 0) {
+          const markers = document.createElement('span');
+          markers.className = 'calendar-markers';
+          markers.setAttribute('aria-hidden', 'true');
+          [...new Set(daySingles.map((update) => update.category))].forEach((category) => {
+            const marker = document.createElement('span');
+            marker.className = 'calendar-marker';
+            this.applyCategoryColors(marker, category);
+            markers.append(marker);
+          });
+          link.append(markers);
+        }
+
         this.gridElement.append(link);
       }
+
+      const monthKey = this.currentMonth;
+      this.renderLegend(monthKey, monthStartDay, monthEndDay);
+      this.dispatchEvent(
+        new CustomEvent('calendar-monthchange', { bubbles: true, detail: { month: monthKey } })
+      );
     }
   }
 
@@ -205,6 +590,7 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
 <style>
   updates-calendar {
+    position: relative;
     display: block;
     width: 100%;
     max-width: 18rem;
@@ -245,9 +631,10 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
   .calendar-weekdays,
   .calendar-grid {
+    --calendar-gap: 0.15rem;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.15rem;
+    gap: var(--calendar-gap);
   }
 
   .calendar-weekdays {
@@ -307,11 +694,223 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
     background: var(--category-color-dark);
   }
 
-  .calendar-note {
-    margin-top: 0.6rem;
+  /* Days covered by a multi-day update: the bar replaces the underline as the marker. */
+  :global(.calendar-day--spanned) {
+    border-bottom-color: transparent;
+    padding-bottom: 0.4rem;
+  }
+
+  /* Single-day markers move to the top when the day also carries bars. */
+  :global(.calendar-day--spanned .calendar-markers) {
+    top: 0.2rem;
+    bottom: auto;
+  }
+
+  :global(.calendar-bars) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /*
+   * Each covered day draws its piece of the bar. Pieces reach half the grid gap into the
+   * neighbouring cells, so consecutive days join into one continuous bar.
+   */
+  :global(.calendar-bar) {
+    --bar-height: 0.22rem;
+    --bar-step: 0.32rem;
+    --bar-overlap: calc(var(--calendar-gap) / -2);
+    position: absolute;
+    right: var(--bar-overlap);
+    bottom: calc(0.16rem + var(--lane, 0) * var(--bar-step));
+    left: var(--bar-overlap);
+    height: var(--bar-height);
+    background: var(--category-color);
+  }
+
+  :global(html.dark .calendar-bar) {
+    background: var(--category-color-dark);
+  }
+
+  /* Rounded ends only where the update really starts or ends. */
+  :global(.calendar-bar--start) {
+    left: 0.2rem;
+    border-top-left-radius: 9999px;
+    border-bottom-left-radius: 9999px;
+  }
+
+  :global(.calendar-bar--end) {
+    right: 0.2rem;
+    border-top-right-radius: 9999px;
+    border-bottom-right-radius: 9999px;
+  }
+
+  /* Flat ends where the update continues on another week row or in another month. */
+  :global(.calendar-bar--cut-start) {
+    left: 0;
+  }
+
+  :global(.calendar-bar--cut-end) {
+    right: 0;
+  }
+
+  :global(.calendar-more) {
+    position: absolute;
+    top: 0.12rem;
+    right: 0.15rem;
     color: var(--color-text-muted);
-    font-size: 0.65rem;
-    line-height: 1.45;
+    font-size: 0.5rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* Days and legend rows linked to the hovered or focused update */
+  :global(.calendar-day--marked.is-linked) {
+    background: rgb(var(--rgb-accent) / 0.09);
+  }
+
+  /* Category swatch: a dot for single-day updates, a short bar for multi-day ones */
+  :global(.calendar-swatch) {
+    width: 0.45rem;
+    height: 0.45rem;
+    flex: none;
+    border-radius: 9999px;
+    background: var(--category-color);
+  }
+
+  :global(.calendar-swatch--range) {
+    width: 0.8rem;
+    height: 0.3rem;
+  }
+
+  :global(html.dark .calendar-swatch) {
+    background: var(--category-color-dark);
+  }
+
+  /* Legend for the displayed month */
+  .calendar-legend {
+    margin-top: 0.6rem;
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.45rem;
+  }
+
+  :global(.calendar-legend__list) {
+    display: grid;
+    gap: 0.05rem;
+  }
+
+  :global(.calendar-legend__row) {
+    display: grid;
+    grid-template-columns: 0.8rem auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.45rem;
+    min-height: 1.75rem;
+    border-radius: 0.25rem;
+    padding: 0.15rem 0.3rem;
+    color: var(--color-text);
+    font-size: 0.68rem;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 160ms ease;
+  }
+
+  :global(.calendar-legend__row .calendar-swatch) {
+    justify-self: center;
+  }
+
+  :global(.calendar-legend__row:hover),
+  :global(.calendar-legend__row.is-linked) {
+    background: rgb(var(--rgb-accent) / 0.08);
+  }
+
+  :global(.calendar-legend__row:hover .calendar-legend__title) {
+    color: var(--color-accent);
+  }
+
+  :global(.calendar-legend__date) {
+    color: var(--color-text-muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  :global(.calendar-legend__title) {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.calendar-legend__empty) {
+    padding: 0.3rem;
+    color: var(--color-text-muted);
+    font-size: 0.68rem;
+  }
+
+  /* Hover and focus tooltip for marked days */
+  .calendar-tooltip {
+    position: absolute;
+    z-index: 20;
+    display: grid;
+    width: max-content;
+    max-width: min(16rem, 100%);
+    gap: 0.4rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.4rem;
+    background: rgb(var(--rgb-raised));
+    padding: 0.45rem 0.55rem;
+    box-shadow: 0 10px 24px rgb(var(--rgb-ink) / 0.12);
+    color: var(--color-text);
+    font-size: 0.68rem;
+    line-height: 1.35;
+    animation: calendar-tooltip-in 120ms ease both;
+  }
+
+  .calendar-tooltip[hidden] {
+    display: none;
+  }
+
+  :global(html.dark) .calendar-tooltip {
+    background: rgb(var(--rgb-surface));
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+  }
+
+  :global(.calendar-tooltip__row) {
+    display: grid;
+    grid-template-columns: 0.8rem 1fr;
+    align-items: start;
+    column-gap: 0.4rem;
+  }
+
+  :global(.calendar-tooltip__row .calendar-swatch) {
+    justify-self: center;
+    margin-top: 0.28rem;
+  }
+
+  :global(.calendar-tooltip__title) {
+    display: block;
+    font-weight: 700;
+  }
+
+  :global(.calendar-tooltip__range) {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.62rem;
+    font-weight: 600;
+  }
+
+  @keyframes calendar-tooltip-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .calendar-tooltip {
+      animation: none;
+    }
   }
 
   :global(html.dark) .calendar-header button:hover,
@@ -326,6 +925,11 @@ const calendarData = JSON.stringify({ updates: calendarUpdates, categoryColors }
 
     :global(.calendar-day) {
       min-height: 2.35rem;
+    }
+
+    :global(.calendar-bar) {
+      --bar-height: 0.18rem;
+      --bar-step: 0.27rem;
     }
   }
 </style>
