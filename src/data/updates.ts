@@ -6,6 +6,7 @@ export type UpdateCategory =
   | 'Talk'
   | 'Conference'
   | 'Event'
+  | 'Training'
   | 'Academic Service';
 
 export interface UpdateLink {
@@ -78,6 +79,12 @@ export const updateCategoryMeta: Record<UpdateCategory, UpdateCategoryMeta> = {
     filterLabel: 'Events',
     color: '#6B5935',
     darkColor: '#CBB47D',
+  },
+  Training: {
+    label: 'Training',
+    filterLabel: 'Training',
+    color: '#7A3E5C',
+    darkColor: '#E79BC0',
   },
   'Academic Service': {
     label: 'Academic Service',
@@ -209,7 +216,7 @@ export const academicUpdates: AcademicUpdate[] = [
   {
     slug: 'initg-malaga-2025',
     date: '2025-11-30',
-    category: 'Event',
+    category: 'Training',
     title: 'Completed init.g(malaga) 2025 at Google',
     description:
       'Completed init.g(malaga), the entry-level cybersecurity and responsible AI workshop for students run by Google’s Security, Safety and Privacy team at the Google Safety Engineering Center (GSEC) in Málaga.',
@@ -243,7 +250,7 @@ export const academicUpdates: AcademicUpdate[] = [
   {
     slug: 'course-ethical-hacking-cyberdefence-2025',
     date: '2025-06-27',
-    category: 'Event',
+    category: 'Training',
     title: 'Completed the Ethical Hacking and Cyber Defence course',
     description:
       '20-hour in-person course taught by Sofistic (23–27 June 2025), within the UMA International Chair funded by INCIBE.',
@@ -252,7 +259,7 @@ export const academicUpdates: AcademicUpdate[] = [
   {
     slug: 'course-cyber-threat-defense-2025',
     date: '2025-06-13',
-    category: 'Event',
+    category: 'Training',
     title: 'Completed the Cyber Threat Defense course',
     description:
       '20-hour in-person course taught by Sofistic (9–13 June 2025), within the UMA International Chair funded by INCIBE.',
