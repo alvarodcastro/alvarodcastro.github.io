@@ -206,4 +206,56 @@ export const academicUpdates: AcademicUpdate[] = [
     title: "Master's thesis defense: Development of Security Auditing Solutions for Automotive In-Vehicle Networks",
     description: "Defended my Master's thesis. Awarded with distinction.",
   },
+  {
+    slug: 'initg-malaga-2025',
+    date: '2025-11-30',
+    category: 'Event',
+    title: 'Completed init.g(malaga) 2025 at Google',
+    description:
+      'Completed init.g(malaga), the entry-level cybersecurity and responsible AI workshop for students run by Google’s Security, Safety and Privacy team at the Google Safety Engineering Center (GSEC) in Málaga.',
+    location: 'GSEC Málaga, Spain',
+  },
+  {
+    slug: 'qiskit-fall-fest-malaga-2025',
+    date: '2025-11-25',
+    category: 'Award',
+    title: 'Best Dissemination Resource award at Málaga Qiskit Fall Fest 2025',
+    description:
+      'Took part in Málaga Qiskit Fall Fest 2025, a quantum computing training event organised by Quant·UMA in collaboration with IBM Quantum, with hands-on workshops and programming challenges in Qiskit. Received the award for Best Dissemination Resource.',
+    location: 'University of Málaga, Spain',
+    links: [{ label: 'Málaga Qiskit Fall Fest 2025', href: 'https://quant.uma.es/malaga-qiskit-fall-fest-2025/' }],
+  },
+  {
+    slug: 'oracle-reto-ensena-3-first-place',
+    date: '2025-09-24',
+    category: 'Award',
+    title: 'First place in Oracle Spain’s university hackathon (Reto Enseña 3.0)',
+    description:
+      'Our team, NCIS Lab, won first place nationally in Reto Enseña 3.0, the annual university hackathon of Oracle Spain’s Programa Enseña, powered by hackrocks and themed “La canción del verano”. The award was presented at Oracle’s office in Málaga TechPark.',
+    location: 'Málaga, Spain',
+    links: [
+      {
+        label: 'UMA news',
+        href: 'https://www.uma.es/sala-de-prensa/noticias/oracle-reconoce-el-talento-que-genera-la-universidad-de-malaga/',
+      },
+    ],
+  },
+  {
+    slug: 'course-ethical-hacking-cyberdefence-2025',
+    date: '2025-06-27',
+    category: 'Event',
+    title: 'Completed the Ethical Hacking and Cyber Defence course',
+    description:
+      '20-hour in-person course taught by Sofistic (23–27 June 2025), within the UMA International Chair funded by INCIBE.',
+    location: 'University of Málaga, Spain',
+  },
+  {
+    slug: 'course-cyber-threat-defense-2025',
+    date: '2025-06-13',
+    category: 'Event',
+    title: 'Completed the Cyber Threat Defense course',
+    description:
+      '20-hour in-person course taught by Sofistic (9–13 June 2025), within the UMA International Chair funded by INCIBE.',
+    location: 'University of Málaga, Spain',
+  },
 ];
